@@ -1,0 +1,55 @@
+{
+  "name": "sistema-gestao-estagios-api",
+  "version": "1.0.0",
+  "description": "API RESTful para Gestão de Estágios Supervisionados (Fatec Votorantim - Benedicto Pagliato).",
+  "homepage": "https://github.com/RyanCNP/Sistema-Gestao-Estagios-API#readme",
+  "bugs": {
+    "url": "https://github.com/RyanCNP/Sistema-Gestao-Estagios-API/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RyanCNP/Sistema-Gestao-Estagios-API.git"
+  },
+  "license": "MIT",
+  "author": "Ryan Carlo Negretti Pereira",
+  "type": "commonjs",
+  "main": "index.js",
+  "scripts": {
+    "dev": "tsx watch app.ts",
+    "start": "tsx app.ts",
+    "migration-create": "npx sequelize-cli migration:generate --name",
+    "migrate": "npx sequelize-cli db:migrate",
+    "migrate:undo": "npx sequelize-cli db:migrate:undo",
+    "migrate:undo:all": "npx sequelize-cli db:migrate:undo:all",
+    "seed-create": "npx sequelize-cli seed:generate --name",
+    "seed": "npx sequelize-cli db:seed:all",
+    "seed:undo": "npx sequelize-cli db:seed:undo",
+    "seed:undo:all": "npx sequelize-cli db:seed:undo:all",
+    "build": "tsc",
+    "start:dist": "node dist/app.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/node": "^26.6.6",
+    "@types/pg": "^8.23.1",
+    "sequelize-cli": "^6.6.3",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "better-sqlite3": "^13.2.0",
+    "bcryptjs": "^3.0.2",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "express-cors": "^0.0.3",
+    "jsonwebtoken": "^9.0.2",
+    "migrate": "^1.8.0",
+    "sequelize": "^6.37.8",
+    "sqlite3": "^6.0.1"
+  }
+}
