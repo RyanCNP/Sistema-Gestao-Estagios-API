@@ -3,6 +3,7 @@ import { ApiError } from "../errors/ApiError.error";
 import { HttpCode } from "../enums/HttpCode.enum";
 import type { PerfilUsuario } from "../interfaces/domain.types";
 import type { UsuarioAttributes } from "../interfaces/usuario.interface";
+import { Aluno } from "../models/Aluno.model";
 import {
   createUsuario,
   getAllUsuarios,
@@ -54,8 +55,19 @@ const validateEmail = (email: string): string => {
   return normalized;
 };
 
-export const getCurrentUsuario = (req: Request, res: Response) => {
-  res.status(200).json({ usuario: requireAuthenticatedUser(req) });
+export const getCurrentUsuario = async (req: Request, res: Response) => {
+  const usuario = requireAuthenticatedUser(req);
+  const aluno =
+    usuario.perfil === "ALUNO"
+      ? await Aluno.findOne({ where: { usuario_id: usuario.id } })
+      : null;
+
+  res.status(200).json({
+    usuario: {
+      ...usuario,
+      ...(aluno ? { aluno_id: aluno.id } : {}),
+    },
+  });
 };
 
 export const getUsuarios = async (_req: Request, res: Response) => {

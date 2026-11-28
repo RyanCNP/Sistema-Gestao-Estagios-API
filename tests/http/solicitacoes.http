@@ -22,7 +22,6 @@ Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "aluno_id": {{alunoId}},
   "modalidade": "ESTAGIO_REGULAR",
   "concedente_id": {{concedenteId}}
 }

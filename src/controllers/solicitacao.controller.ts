@@ -10,7 +10,6 @@ import {
   readBody,
   requireAtLeastOneField,
   requiredEnum,
-  requiredInteger,
   requiredNullableInteger,
 } from "./controller.utils";
 import type { ModalidadeEstagio } from "../interfaces/domain.types";
@@ -59,13 +58,6 @@ export const createNewSolicitacao = async (req: Request, res: Response) => {
     );
   }
 
-  const alunoId = requiredInteger(body, "aluno_id");
-  if (alunoId !== aluno.id) {
-    throw new ApiError(
-      "Só é possível criar solicitações próprias",
-      HttpCode.Forbidden
-    );
-  }
   if (aluno.situacao_matricula === "IRREGULAR") {
     throw new ApiError(
       "Regularize a matrícula antes de solicitar estágio",
