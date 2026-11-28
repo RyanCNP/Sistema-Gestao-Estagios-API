@@ -177,7 +177,7 @@ test("workflow exige as etapas acadêmicas e registra a formalização simulada"
     (error: { httpCode?: number }) => error.httpCode === 409
   );
 
-  await models.Documento.bulkCreate([
+  const documentos = await models.Documento.bulkCreate([
     {
       solicitacao_id: solicitacao.id,
       tipo: "TCE",
@@ -195,6 +195,50 @@ test("workflow exige as etapas acadêmicas e registra a formalização simulada"
       data_envio: new Date().toISOString(),
     },
   ]);
+  await assert.rejects(
+    workflow.transitionSolicitacao(
+      solicitacao.id,
+      { id: secretaria.id, perfil: "SECRETARIA" },
+      "EM_ANALISE_PROFESSOR",
+      "Tentar encaminhar documentos sem conferência."
+    ),
+    (error: { httpCode?: number }) => error.httpCode === 409
+  );
+  await models.AvaliacaoDocumento.bulkCreate([
+    {
+      documento_id: documentos[0].id,
+      avaliador_id: secretaria.id,
+      perfil_avaliador: "SECRETARIA",
+      resultado: "APROVADO",
+      justificativa: "TCE conferido pela Secretaria.",
+      data_hora: new Date().toISOString(),
+    },
+    {
+      documento_id: documentos[1].id,
+      avaliador_id: secretaria.id,
+      perfil_avaliador: "SECRETARIA",
+      resultado: "AJUSTE_NECESSARIO",
+      justificativa: "O PAE precisa de correção.",
+      data_hora: new Date().toISOString(),
+    },
+  ]);
+  await assert.rejects(
+    workflow.transitionSolicitacao(
+      solicitacao.id,
+      { id: secretaria.id, perfil: "SECRETARIA" },
+      "EM_ANALISE_PROFESSOR",
+      "Tentar avançar com ajuste documental."
+    ),
+    (error: { httpCode?: number }) => error.httpCode === 409
+  );
+  await models.AvaliacaoDocumento.create({
+    documento_id: documentos[1].id,
+    avaliador_id: secretaria.id,
+    perfil_avaliador: "SECRETARIA",
+    resultado: "APROVADO",
+    justificativa: "PAE conferido após ajuste.",
+    data_hora: new Date().toISOString(),
+  });
   await workflow.transitionSolicitacao(
     solicitacao.id,
     { id: secretaria.id, perfil: "SECRETARIA" },

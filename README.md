@@ -15,6 +15,11 @@ API RESTful para Gestão de Estágios Supervisionados - Projeto de Equivalência
 4. Crie o banco e carregue os dados demonstrativos com `npm run migrate` e `npm run seed`.
 5. Inicie a API com `npm run dev`.
 
+
+Configure `DOCUMENT_STORAGE_PATH` para escolher o diretório local privado dos
+PDFs; o padrão é `./storage/documents`, ignorado pelo Git e não servido como
+conteúdo estático.
+
 Para habilitar notificações por e-mail, configure `SMTP_HOST`, `SMTP_PORT`,
 `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD` e `SMTP_FROM` no `.env`.
 `SMTP_USER` e `SMTP_PASSWORD` podem ficar vazios quando o servidor SMTP não
@@ -22,6 +27,8 @@ exigir autenticação. Sem `SMTP_HOST` e `SMTP_FROM`, as notificações permanec
 disponíveis no sistema e o envio de e-mail fica desativado. Configure
 `WEB_ORIGINS` com as origens da aplicação web, separadas por vírgula, para
 autorizar a conexão Socket.IO.
+
+Para geração da senha de app siga as intruções oficiais do Suporte da Google: https://support.google.com/mail/answer/185833?hl=pt-br
 
 O login é feito em `POST /auth/login` com `email` e `password`. Use o token retornado como `Authorization: Bearer <token>` nas demais rotas. Para usuários com perfil `ALUNO`, a resposta inclui `usuario.aluno_id`, obtido pela associação ao usuário autenticado. Esse campo também é retornado em `GET /usuarios/me`. Ao criar uma solicitação, envie `modalidade` e `concedente_id`; a API identifica o aluno pelo token e não usa eventual `aluno_id` enviado pelo cliente. As senhas novas são armazenadas com bcrypt; hashes scrypt existentes são verificados e atualizados para bcrypt após um login válido.
 
@@ -56,7 +63,7 @@ O acesso a documentos, pareceres, relatórios, planos, horas, assinaturas simula
 
 | Etapa | Transição permitida |
 | --- | --- |
-| Aluno | `RASCUNHO → ENVIADO`; estágio regular exige matrícula regular e nenhuma outra solicitação regular aberta. Após correção, o processo retorna à etapa que a solicitou. |
+| Aluno | `RASCUNHO → ENVIADO`; estágio regular exige matrícula regular e nenhuma outra solicitação regular aberta. Após correção, retorna à etapa solicitante; se anexar nova versão durante análise acadêmica, retorna à conferência da Secretaria. |
 | Secretaria | `ENVIADO → EM_CONFERENCIA`; `EM_CONFERENCIA → AGUARDANDO_CORRECAO` ou `EM_ANALISE_PROFESSOR`; `FORMALIZADO → EM_EXECUCAO`. Para encaminhar estágio regular, exige registros de TCE e PAE. |
 | Professor | `EM_ANALISE_PROFESSOR → EM_ANALISE_COORDENACAO`, `AGUARDANDO_CORRECAO` ou `INDEFERIDO`, conforme o parecer registrado nessa etapa. |
 | Coordenação | `EM_ANALISE_COORDENACAO → AGUARDANDO_ASSINATURA`, `CONCLUIDO`, `PARCIAL`, `AGUARDANDO_CORRECAO` ou `INDEFERIDO`, conforme modalidade e parecer. Deferimento parcial exige `horas_reconhecidas` e justificativa. |
@@ -64,7 +71,35 @@ O acesso a documentos, pareceres, relatórios, planos, horas, assinaturas simula
 
 Pareceres só podem ser registrados pelo Professor ou pela Coordenação na própria etapa. O campo `etapa` é definido pelo backend; decisões parciais exigem horas reconhecidas. A Direção consulta os registros em `GET /assinaturas-solicitacao/solicitacao/:id`.
 
-O encaminhamento da Secretaria verifica a existência dos registros de TCE e PAE, mas a API ainda não oferece upload nem valida a autenticidade/assinaturas dos arquivos. Até essa implementação, esses registros só podem existir por dados já inseridos no banco (por exemplo, dados demonstrativos); não se deve tratar a verificação como assinatura oficial.
+### Envio e conferência de documentos
+
+O Aluno pode enviar documentos PDF enquanto a solicitação estiver em
+`RASCUNHO` ou `AGUARDANDO_CORRECAO`. O endpoint
+`POST /documentos/solicitacao/:solicitacaoId` recebe `multipart/form-data` com
+`tipo` e `arquivo`. São aceitos apenas PDFs de até 10 MiB. Os arquivos ficam
+fora da pasta pública, em `DOCUMENT_STORAGE_PATH` (padrão
+`./storage/documents`); o banco guarda uma chave interna e a resposta não expõe
+o caminho físico.
+
+A Secretaria consulta os documentos por
+`GET /documentos/solicitacao/:solicitacaoId`, baixa um arquivo por
+`GET /documentos/:id/arquivo` e registra uma avaliação em
+`POST /documentos/:id/avaliacoes`, com `resultado` (`APROVADO` ou
+`AJUSTE_NECESSARIO`) e `justificativa`. A avaliação só pode ser registrada na
+etapa `EM_CONFERENCIA`; o histórico preserva cada decisão. A API confere o
+formato básico do arquivo, mas não avalia o conteúdo, validade, assinaturas ou
+autenticidade — essa análise cabe à Secretaria.
+
+Para encaminhar à análise acadêmica, todos os documentos mais recentes por
+tipo precisam estar aprovados pela Secretaria. No estágio regular, isso inclui
+TCE e PAE; nas demais modalidades, é necessário ao menos um documento. Um novo
+envio substitui a versão considerada mais recente e precisa de nova avaliação.
+Se o aluno enviar uma nova versão durante uma correção solicitada na etapa
+acadêmica, o retorno passa pela conferência da Secretaria antes de retomar a
+análise.
+Alunos só podem consultar e baixar documentos dos próprios processos. A
+migration de avaliações documentais é aplicada com `npm run migrate`; não
+execute migrations no banco real sem revisar o ambiente de destino.
 
 As transições do workflow gravam notificações persistentes para o aluno e para
 os perfis da próxima etapa. `GET /notificacoes` lista as notificações do usuário
@@ -77,7 +112,8 @@ a tabela persistente de notificações.
 
 Esta etapa cobre o fluxo até a formalização e o início da execução. A transição de relatórios para avaliação final, o encerramento documental pela Secretaria e a auditoria das alterações administrativas ainda precisam ser implementados.
 
-Para validar as regras do workflow localmente, execute `node --import tsx --test tests/workflow.test.ts` e `npm run build`.
+Para validar os fluxos de workflow, documentos e notificações, execute
+`npm test` e `npm run build`.
 
 A gestão de contas é restrita ao perfil `ADMIN` em `GET/POST /usuarios`, `GET/PATCH /usuarios/:id`; os demais perfis acessam apenas `GET /usuarios/me`.
 

@@ -9,6 +9,7 @@ import type {
 } from "../interfaces/domain.types";
 import { Aluno } from "../models/Aluno.model";
 import { AssinaturaSolicitacao } from "../models/AssinaturaSolicitacao.model";
+import { AvaliacaoDocumento } from "../models/AvaliacaoDocumento.model";
 import { Documento } from "../models/Documento.model";
 import { HistoricoStatus } from "../models/HistoricoStatus.model";
 import { Parecer } from "../models/Parecer.model";
@@ -139,6 +140,99 @@ async function assertStudentMaySendRegular(
   }
 }
 
+async function getLatestDocumentsWithReviews(
+  solicitacao: Solicitacao,
+  transaction: Transaction
+) {
+  const documentos = await Documento.findAll({
+    attributes: ["id", "tipo"],
+    where: { solicitacao_id: solicitacao.id },
+    order: [["id", "ASC"]],
+    transaction,
+  });
+  const documentoMaisRecentePorTipo = new Map<string, Documento>();
+  documentos.forEach((documento) =>
+    documentoMaisRecentePorTipo.set(documento.tipo, documento)
+  );
+
+  const documentosMaisRecentes = [...documentoMaisRecentePorTipo.values()];
+  const avaliacoes = await AvaliacaoDocumento.findAll({
+    where: {
+      documento_id: documentosMaisRecentes.map((documento) => documento.id),
+    },
+    order: [["id", "DESC"]],
+    transaction,
+  });
+  const avaliacaoMaisRecentePorDocumento = new Map<
+    number,
+    AvaliacaoDocumento
+  >();
+  avaliacoes.forEach((avaliacao) => {
+    if (!avaliacaoMaisRecentePorDocumento.has(avaliacao.documento_id)) {
+      avaliacaoMaisRecentePorDocumento.set(avaliacao.documento_id, avaliacao);
+    }
+  });
+
+  return documentosMaisRecentes.map((documento) => ({
+    documento,
+    avaliacao: avaliacaoMaisRecentePorDocumento.get(documento.id),
+  }));
+}
+
+async function hasDocumentsAwaitingSecretariatReview(
+  solicitacao: Solicitacao,
+  transaction: Transaction
+) {
+  const documentsWithReviews = await getLatestDocumentsWithReviews(
+    solicitacao,
+    transaction
+  );
+  return documentsWithReviews.some(
+    ({ avaliacao }) =>
+      !avaliacao ||
+      avaliacao.resultado !== "APROVADO" ||
+      avaliacao.perfil_avaliador !== "SECRETARIA"
+  );
+}
+
+async function assertDocumentsReviewed(
+  solicitacao: Solicitacao,
+  transaction: Transaction
+) {
+  const documentsWithReviews = await getLatestDocumentsWithReviews(
+    solicitacao,
+    transaction
+  );
+  if (documentsWithReviews.length === 0) {
+    throw conflict(
+      "A Secretaria deve conferir ao menos um documento comprobatório antes do encaminhamento acadêmico."
+    );
+  }
+
+  if (solicitacao.modalidade === "ESTAGIO_REGULAR") {
+    const tipos = new Set(
+      documentsWithReviews.map(({ documento }) => documento.tipo)
+    );
+    if (!tipos.has("TCE") || !tipos.has("PAE")) {
+      throw conflict(
+        "A Secretaria deve conferir o TCE e o PAE antes de encaminhar o estágio regular para análise acadêmica."
+      );
+    }
+  }
+
+  for (const { documento, avaliacao } of documentsWithReviews) {
+    if (
+      !avaliacao ||
+      avaliacao.resultado !== "APROVADO" ||
+      avaliacao.perfil_avaliador !== "SECRETARIA"
+    ) {
+      throw conflict(
+        `A Secretaria deve aprovar a conferência do documento ${documento.tipo} antes do encaminhamento acadêmico.`
+      );
+    }
+  }
+}
+
 function getOpinionTarget(
   perfil: "PROFESSOR" | "COORDENACAO",
   resultado: string,
@@ -192,7 +286,20 @@ async function assertCanAdvance(
         solicitacao.id,
         transaction
       );
-      if (target === returnStatus) {
+      const academicReturn = [
+        "EM_ANALISE_PROFESSOR",
+        "EM_ANALISE_COORDENACAO",
+      ].includes(returnStatus);
+      const documentsAwaitingReview =
+        academicReturn &&
+        (await hasDocumentsAwaitingSecretariatReview(
+          solicitacao,
+          transaction
+        ));
+      const expectedTarget = documentsAwaitingReview
+        ? "EM_CONFERENCIA"
+        : returnStatus;
+      if (target === expectedTarget) {
         if (solicitacao.modalidade === "ESTAGIO_REGULAR") {
           await assertStudentMaySendRegular(solicitacao, transaction);
         }
@@ -211,19 +318,7 @@ async function assertCanAdvance(
     }
 
     if (current === "EM_CONFERENCIA" && target === "EM_ANALISE_PROFESSOR") {
-      if (solicitacao.modalidade === "ESTAGIO_REGULAR") {
-        const documentos = await Documento.findAll({
-          attributes: ["tipo"],
-          where: { solicitacao_id: solicitacao.id },
-          transaction,
-        });
-        const tipos = new Set(documentos.map((documento) => documento.tipo));
-        if (!tipos.has("TCE") || !tipos.has("PAE")) {
-          throw conflict(
-            "A Secretaria deve conferir o TCE e o PAE antes de encaminhar o estágio regular para análise acadêmica."
-          );
-        }
-      }
+      await assertDocumentsReviewed(solicitacao, transaction);
       if (!motivo.trim()) {
         throw new ApiError(
           "Informe o motivo do encaminhamento acadêmico.",

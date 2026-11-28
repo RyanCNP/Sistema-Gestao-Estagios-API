@@ -1,6 +1,7 @@
 import { Sequelize } from "sequelize";
 import { initAlunoModel } from "./Aluno.model";
 import { initAssinaturaSolicitacaoModel } from "./AssinaturaSolicitacao.model";
+import { initAvaliacaoDocumentoModel } from "./AvaliacaoDocumento.model";
 import { initConcedenteModel } from "./Concedente.model";
 import { initCursoModel } from "./Curso.model";
 import { initDocumentoModel } from "./Documento.model";
@@ -16,6 +17,7 @@ import { initUsuarioModel } from "./Usuario.model";
 export function initModels(sequelize: Sequelize) {
   const Usuario = initUsuarioModel(sequelize);
   const AssinaturaSolicitacao = initAssinaturaSolicitacaoModel(sequelize);
+  const AvaliacaoDocumento = initAvaliacaoDocumentoModel(sequelize);
   const Curso = initCursoModel(sequelize);
   const Concedente = initConcedenteModel(sequelize);
   const Aluno = initAlunoModel(sequelize);
@@ -70,6 +72,22 @@ export function initModels(sequelize: Sequelize) {
   Documento.belongsTo(Usuario, {
     foreignKey: "enviado_por",
     as: "remetente",
+  });
+  Documento.hasMany(AvaliacaoDocumento, {
+    foreignKey: "documento_id",
+    as: "avaliacoes",
+  });
+  AvaliacaoDocumento.belongsTo(Documento, {
+    foreignKey: "documento_id",
+    as: "documento",
+  });
+  Usuario.hasMany(AvaliacaoDocumento, {
+    foreignKey: "avaliador_id",
+    as: "avaliacoes_documentos",
+  });
+  AvaliacaoDocumento.belongsTo(Usuario, {
+    foreignKey: "avaliador_id",
+    as: "avaliador",
   });
 
   Solicitacao.hasMany(Parecer, { foreignKey: "solicitacao_id", as: "pareceres" });
@@ -151,6 +169,7 @@ export function initModels(sequelize: Sequelize) {
   return {
     Aluno,
     AssinaturaSolicitacao,
+    AvaliacaoDocumento,
     Concedente,
     Curso,
     Documento,
