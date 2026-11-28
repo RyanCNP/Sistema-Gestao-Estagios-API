@@ -51,6 +51,14 @@ module.exports = {
         senha_hash: hashDemoPassword(5),
         perfil: 'COORDENACAO',
         ativo: true
+      },
+      {
+        id: 6,
+        nome: 'Administrador Demonstração',
+        email: 'admin@example.com',
+        senha_hash: hashDemoPassword(6),
+        perfil: 'ADMIN',
+        ativo: true
       }
     ], { ignoreDuplicates: true });
   },
@@ -63,7 +71,8 @@ module.exports = {
           2,
           3,
           4,
-          5
+          5,
+          6
         ]
       }
     }, {});
