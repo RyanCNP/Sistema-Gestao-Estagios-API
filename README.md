@@ -30,6 +30,25 @@ autorizar a conexão Socket.IO.
 
 Para geração da senha de app siga as intruções oficiais do Suporte da Google: https://support.google.com/mail/answer/185833?hl=pt-br
 
+## Contas de teste
+
+Depois de executar `npm run seed`, use uma destas contas demonstrativas. A senha
+é `EstagioDemo@2026` para todas:
+
+| Perfil | E-mail |
+| --- | --- |
+| Aluno 1 | `aluno1@example.com` |
+| Aluno 2 | `aluno2@example.com` |
+| Secretaria | `secretaria@example.com` |
+| Professor | `professor@example.com` |
+| Coordenação | `coordenacao@example.com` |
+| Administrador técnico | `admin@example.com` |
+
+O seeder não cria uma conta de Direção. Essas credenciais são somente para
+ambientes locais/de demonstração; não as utilize em produção. Registros que já
+existem são ignorados pelo seeder, portanto executá-lo novamente não redefine
+senhas existentes.
+
 O login é feito em `POST /auth/login` com `email` e `password`. Use o token retornado como `Authorization: Bearer <token>` nas demais rotas. Para usuários com perfil `ALUNO`, a resposta inclui `usuario.aluno_id`, obtido pela associação ao usuário autenticado. Esse campo também é retornado em `GET /usuarios/me`. Ao criar uma solicitação, envie `modalidade` e `concedente_id`; a API identifica o aluno pelo token e não usa eventual `aluno_id` enviado pelo cliente. As senhas novas são armazenadas com bcrypt; hashes scrypt existentes são verificados e atualizados para bcrypt após um login válido.
 
 ## Testando requisições HTTP no VS Code
@@ -38,7 +57,7 @@ Os exemplos de requisição ficam em `tests/http`, com um arquivo `.http` separa
 
 1. Instale a extensão **REST Client**, de Huachao Mao (`humao.rest-client`), pela aba Extensions do VS Code. Não é necessário instalar uma biblioteca npm para executar esses arquivos.
 2. Siga os passos de Desenvolvimento acima para configurar o `.env`, preparar o banco e iniciar a API com `npm run dev`.
-3. Abra `tests/http/auth.http`, substitua os dados de exemplo por uma conta existente e clique em **Send Request** acima da requisição. Com os dados de demonstração carregados pelos seeders, use `secretaria@example.com` para testes operacionais ou `admin@example.com` para as rotas administrativas; ambas usam a senha `EstagioDemo@2026`.
+3. Abra `tests/http/auth.http`, substitua os dados de exemplo por uma conta existente na seção [Contas de teste](#contas-de-teste) e clique em **Send Request** acima da requisição.
 4. Copie o campo `token` da resposta do login para a variável `@token` no arquivo `.http` que deseja testar. O token expira após uma hora; faça login novamente quando necessário.
 5. Execute cada requisição clicando em **Send Request**. As linhas `###` separam as requisições dentro de cada arquivo.
 
