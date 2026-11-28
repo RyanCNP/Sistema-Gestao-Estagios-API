@@ -1,0 +1,38 @@
+@baseUrl = http://localhost:3000
+@token = COLE_SEU_TOKEN_AQUI
+@solicitacaoId = 1
+@alunoId = 1
+@concedenteId = 1
+
+### Listar solicitações (perfil operacional)
+GET {{baseUrl}}/solicitacoes
+Authorization: Bearer {{token}}
+
+### Listar solicitações de um aluno
+GET {{baseUrl}}/solicitacoes/aluno/{{alunoId}}
+Authorization: Bearer {{token}}
+
+### Consultar solicitação por ID
+GET {{baseUrl}}/solicitacoes/{{solicitacaoId}}
+Authorization: Bearer {{token}}
+
+### Criar solicitação (Aluno)
+POST {{baseUrl}}/solicitacoes
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "aluno_id": {{alunoId}},
+  "modalidade": "ESTAGIO_REGULAR",
+  "concedente_id": {{concedenteId}}
+}
+
+### Atualizar solicitação em rascunho (Aluno)
+PATCH {{baseUrl}}/solicitacoes/{{solicitacaoId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "modalidade": "ESTAGIO_REGULAR",
+  "concedente_id": null
+}

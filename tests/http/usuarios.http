@@ -1,0 +1,38 @@
+@baseUrl = http://localhost:3000
+@token = COLE_SEU_TOKEN_AQUI
+@usuarioId = 1
+
+### Consultar usuário autenticado
+GET {{baseUrl}}/usuarios/me
+Authorization: Bearer {{token}}
+
+### Listar usuários (Admin)
+GET {{baseUrl}}/usuarios
+Authorization: Bearer {{token}}
+
+### Consultar usuário por ID (Admin)
+GET {{baseUrl}}/usuarios/{{usuarioId}}
+Authorization: Bearer {{token}}
+
+### Criar usuário (Admin)
+POST {{baseUrl}}/usuarios
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nome": "Usuário de Teste",
+  "email": "usuario.teste@exemplo.com",
+  "password": "SenhaDeTeste123!",
+  "perfil": "ALUNO",
+  "ativo": true
+}
+
+### Atualizar usuário (Admin)
+PATCH {{baseUrl}}/usuarios/{{usuarioId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nome": "Usuário de Teste Atualizado",
+  "ativo": true
+}

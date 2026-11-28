@@ -1,0 +1,40 @@
+@baseUrl = http://localhost:3000
+@token = COLE_SEU_TOKEN_AQUI
+@alunoId = 1
+@matricula = 202600001
+@usuarioId = 1
+@cursoId = 1
+
+### Listar alunos (Secretaria, Professor ou Coordenação)
+GET {{baseUrl}}/alunos
+Authorization: Bearer {{token}}
+
+### Consultar aluno por matrícula
+GET {{baseUrl}}/alunos/matricula/{{matricula}}
+Authorization: Bearer {{token}}
+
+### Consultar aluno por ID
+GET {{baseUrl}}/alunos/{{alunoId}}
+Authorization: Bearer {{token}}
+
+### Cadastrar aluno (Secretaria)
+POST {{baseUrl}}/alunos
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "usuario_id": {{usuarioId}},
+  "matricula": "{{matricula}}",
+  "curso_id": {{cursoId}},
+  "situacao_matricula": "REGULAR"
+}
+
+### Atualizar aluno (Secretaria)
+PATCH {{baseUrl}}/alunos/{{alunoId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "curso_id": {{cursoId}},
+  "situacao_matricula": "REGULAR"
+}

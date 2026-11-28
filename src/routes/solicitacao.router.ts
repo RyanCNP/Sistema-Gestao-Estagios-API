@@ -1,0 +1,42 @@
+import express from "express";
+import {
+  createNewSolicitacao,
+  getSolicitacao,
+  getSolicitacoes,
+  getSolicitacoesByAlunoRoute,
+  updateExistingSolicitacao,
+} from "../controllers/solicitacao.controller";
+import { requireAuthentication } from "../middlewares/auth.middleware";
+import {
+  PERFIS_DOSSIE_E_ALUNO,
+  PERFIS_OPERACIONAIS,
+  requireAlunoOnSolicitacaoList,
+  requireProfiles,
+  requireSolicitacaoAccess,
+} from "../middlewares/authorization.middleware";
+
+const router = express.Router();
+
+router.use(requireAuthentication);
+router.get("/", requireProfiles(...PERFIS_OPERACIONAIS), getSolicitacoes);
+router.get(
+  "/aluno/:alunoId",
+  requireProfiles(...PERFIS_OPERACIONAIS, "ALUNO"),
+  requireAlunoOnSolicitacaoList,
+  getSolicitacoesByAlunoRoute
+);
+router.get(
+  "/:id",
+  requireProfiles(...PERFIS_DOSSIE_E_ALUNO),
+  requireSolicitacaoAccess(),
+  getSolicitacao
+);
+router.post("/", requireProfiles("ALUNO"), createNewSolicitacao);
+router.patch(
+  "/:id",
+  requireProfiles("ALUNO"),
+  requireSolicitacaoAccess({ allowStudentEdits: true }),
+  updateExistingSolicitacao
+);
+
+export default router;

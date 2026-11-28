@@ -1,0 +1,38 @@
+@baseUrl = http://localhost:3000
+@token = COLE_SEU_TOKEN_AQUI
+@concedenteId = 1
+@identificador = CNPJ-00000000000100
+
+### Listar concedentes
+GET {{baseUrl}}/concedentes
+Authorization: Bearer {{token}}
+
+### Consultar concedente por identificador
+GET {{baseUrl}}/concedentes/identificador/{{identificador}}
+Authorization: Bearer {{token}}
+
+### Consultar concedente por ID
+GET {{baseUrl}}/concedentes/{{concedenteId}}
+Authorization: Bearer {{token}}
+
+### Cadastrar concedente (Secretaria ou Admin)
+POST {{baseUrl}}/concedentes
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "razao_social": "Empresa Exemplo Ltda.",
+  "identificador": "{{identificador}}",
+  "contato": "contato@empresa.exemplo",
+  "situacao_convenio_declarada": "ATIVO"
+}
+
+### Atualizar concedente (Secretaria ou Admin)
+PATCH {{baseUrl}}/concedentes/{{concedenteId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "contato": "novo-contato@empresa.exemplo",
+  "situacao_convenio_declarada": "ATIVO"
+}

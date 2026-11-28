@@ -1,0 +1,27 @@
+@baseUrl = http://localhost:3000
+@token = COLE_SEU_TOKEN_AQUI
+@parecerId = 1
+@solicitacaoId = 1
+
+### Listar pareceres (perfil operacional)
+GET {{baseUrl}}/pareceres
+Authorization: Bearer {{token}}
+
+### Listar pareceres de uma solicitação
+GET {{baseUrl}}/pareceres/solicitacao/{{solicitacaoId}}
+Authorization: Bearer {{token}}
+
+### Consultar parecer por ID
+GET {{baseUrl}}/pareceres/{{parecerId}}
+Authorization: Bearer {{token}}
+
+### Criar parecer (Professor ou Coordenação)
+POST {{baseUrl}}/pareceres
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "solicitacao_id": {{solicitacaoId}},
+  "resultado": "APROVADO",
+  "justificativa": "A solicitação atende aos requisitos."
+}

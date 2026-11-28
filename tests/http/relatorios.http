@@ -1,0 +1,40 @@
+@baseUrl = http://localhost:3000
+@token = COLE_SEU_TOKEN_AQUI
+@relatorioId = 1
+@solicitacaoId = 1
+@arquivoId = 1
+
+### Listar relatórios (perfil operacional)
+GET {{baseUrl}}/relatorios
+Authorization: Bearer {{token}}
+
+### Listar relatórios de uma solicitação
+GET {{baseUrl}}/relatorios/solicitacao/{{solicitacaoId}}
+Authorization: Bearer {{token}}
+
+### Consultar relatório por ID
+GET {{baseUrl}}/relatorios/{{relatorioId}}
+Authorization: Bearer {{token}}
+
+### Criar relatório (Aluno)
+POST {{baseUrl}}/relatorios
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "solicitacao_id": {{solicitacaoId}},
+  "tipo": "PARCIAL",
+  "periodo": "2026-03",
+  "arquivo_id": {{arquivoId}}
+}
+
+### Atualizar relatório (Aluno)
+PATCH {{baseUrl}}/relatorios/{{relatorioId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "tipo": "FINAL",
+  "periodo": "2026-03 a 2026-12",
+  "arquivo_id": null
+}

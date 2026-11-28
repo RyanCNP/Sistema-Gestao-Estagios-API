@@ -1,0 +1,32 @@
+@baseUrl = http://localhost:3000
+@token = COLE_SEU_TOKEN_AQUI
+@cursoNome = Tecnologia%20em%20Sistemas
+
+### Listar cursos
+GET {{baseUrl}}/cursos
+Authorization: Bearer {{token}}
+
+### Consultar curso pelo nome
+GET {{baseUrl}}/cursos/{{cursoNome}}
+Authorization: Bearer {{token}}
+
+### Cadastrar curso (Secretaria, Coordenação ou Admin)
+POST {{baseUrl}}/cursos
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nome": "Tecnologia em Sistemas",
+  "carga_horaria_estagio": 240,
+  "permite_equiparacao": true
+}
+
+### Atualizar curso pelo nome (Secretaria, Coordenação ou Admin)
+PUT {{baseUrl}}/cursos/{{cursoNome}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "carga_horaria_estagio": 240,
+  "permite_equiparacao": true
+}
