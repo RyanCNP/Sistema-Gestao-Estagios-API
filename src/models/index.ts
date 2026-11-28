@@ -1,5 +1,6 @@
 import { Sequelize } from "sequelize";
 import { initAlunoModel } from "./Aluno.model";
+import { initAssinaturaSolicitacaoModel } from "./AssinaturaSolicitacao.model";
 import { initConcedenteModel } from "./Concedente.model";
 import { initCursoModel } from "./Curso.model";
 import { initDocumentoModel } from "./Documento.model";
@@ -13,6 +14,7 @@ import { initUsuarioModel } from "./Usuario.model";
 
 export function initModels(sequelize: Sequelize) {
   const Usuario = initUsuarioModel(sequelize);
+  const AssinaturaSolicitacao = initAssinaturaSolicitacaoModel(sequelize);
   const Curso = initCursoModel(sequelize);
   const Concedente = initConcedenteModel(sequelize);
   const Aluno = initAlunoModel(sequelize);
@@ -102,6 +104,23 @@ export function initModels(sequelize: Sequelize) {
   });
   HistoricoStatus.belongsTo(Usuario, { foreignKey: "autor_id", as: "autor" });
 
+  Solicitacao.hasOne(AssinaturaSolicitacao, {
+    foreignKey: "solicitacao_id",
+    as: "assinatura_direcao",
+  });
+  AssinaturaSolicitacao.belongsTo(Solicitacao, {
+    foreignKey: "solicitacao_id",
+    as: "solicitacao",
+  });
+  Usuario.hasMany(AssinaturaSolicitacao, {
+    foreignKey: "usuario_id",
+    as: "assinaturas_registradas",
+  });
+  AssinaturaSolicitacao.belongsTo(Usuario, {
+    foreignKey: "usuario_id",
+    as: "assinante",
+  });
+
   Solicitacao.hasMany(Relatorio, {
     foreignKey: "solicitacao_id",
     as: "relatorios",
@@ -118,6 +137,7 @@ export function initModels(sequelize: Sequelize) {
 
   return {
     Aluno,
+    AssinaturaSolicitacao,
     Concedente,
     Curso,
     Documento,

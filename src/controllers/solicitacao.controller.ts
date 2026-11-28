@@ -11,21 +11,45 @@ import {
   requireAtLeastOneField,
   requiredEnum,
   requiredNullableInteger,
+  requiredString,
 } from "./controller.utils";
-import type { ModalidadeEstagio } from "../interfaces/domain.types";
+import type {
+  ModalidadeEstagio,
+  StatusSolicitacao,
+} from "../interfaces/domain.types";
 import type { SolicitacaoAttributes } from "../interfaces/solicitacao.interface";
 import {
-  createSolicitacao,
   getAllSolicitacoes,
   getSolicitacaoById,
   getSolicitacoesByAlunoId,
   updateSolicitacao,
 } from "../services/solicitacao.service";
+import {
+  createDraftSolicitacao,
+  transitionSolicitacao,
+} from "../services/workflow.service";
 
 const modalidades: readonly ModalidadeEstagio[] = [
   "ESTAGIO_REGULAR",
   "EQUIVALENCIA",
   "EQUIPARACAO",
+];
+const statusSolicitacao: readonly StatusSolicitacao[] = [
+  "RASCUNHO",
+  "ENVIADO",
+  "EM_CONFERENCIA",
+  "AGUARDANDO_CORRECAO",
+  "EM_ANALISE_ACADEMICA",
+  "EM_ANALISE_PROFESSOR",
+  "EM_ANALISE_COORDENACAO",
+  "AGUARDANDO_ASSINATURA",
+  "FORMALIZADO",
+  "EM_EXECUCAO",
+  "EM_AVALIACAO_FINAL",
+  "CONCLUIDO",
+  "PARCIAL",
+  "INDEFERIDO",
+  "CANCELADO",
 ];
 export const getSolicitacoes = async (_req: Request, res: Response) => {
   const solicitacoes = await getAllSolicitacoes();
@@ -58,22 +82,33 @@ export const createNewSolicitacao = async (req: Request, res: Response) => {
     );
   }
 
-  if (aluno.situacao_matricula === "IRREGULAR") {
-    throw new ApiError(
-      "Regularize a matrícula antes de solicitar estágio",
-      HttpCode.Forbidden
-    );
-  }
-
-  const solicitacao = await createSolicitacao({
+  const solicitacao = await createDraftSolicitacao({
     aluno_id: aluno.id,
     modalidade: requiredEnum(body, "modalidade", modalidades),
     status: "RASCUNHO",
     criada_em: new Date().toISOString(),
     enviada_em: null,
     concedente_id: requiredNullableInteger(body, "concedente_id"),
-  });
+  }, usuario.id);
   res.status(201).json(solicitacao.toJSON());
+};
+
+export const transitionExistingSolicitacao = async (
+  req: Request,
+  res: Response
+) => {
+  const body = readBody(req.body);
+  const usuario = requireAuthenticatedUser(req);
+  const result = await transitionSolicitacao(
+    parseIdParam(req.params.id),
+    usuario,
+    requiredEnum(body, "status_novo", statusSolicitacao),
+    requiredString(body, "motivo")
+  );
+  res.status(200).json({
+    solicitacao: result.solicitacao.toJSON(),
+    assinatura: result.assinatura?.toJSON() ?? null,
+  });
 };
 
 export const updateExistingSolicitacao = async (

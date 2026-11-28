@@ -35,3 +35,53 @@ Content-Type: application/json
   "modalidade": "ESTAGIO_REGULAR",
   "concedente_id": null
 }
+
+### Enviar solicitação (Aluno; use uma solicitação em RASCUNHO)
+POST {{baseUrl}}/solicitacoes/{{solicitacaoId}}/transicoes
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "status_novo": "ENVIADO",
+  "motivo": "Solicitação pronta para conferência."
+}
+
+### Iniciar conferência documental (Secretaria; use uma solicitação ENVIADO)
+POST {{baseUrl}}/solicitacoes/{{solicitacaoId}}/transicoes
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "status_novo": "EM_CONFERENCIA",
+  "motivo": "Conferência documental iniciada."
+}
+
+### Encaminhar para análise do Professor (Secretaria; exige TCE e PAE no estágio regular)
+POST {{baseUrl}}/solicitacoes/{{solicitacaoId}}/transicoes
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "status_novo": "EM_ANALISE_PROFESSOR",
+  "motivo": "Documentos conferidos e processo encaminhado."
+}
+
+### Registrar ciência simulada (Direção; exige pareceres do Professor e da Coordenação)
+POST {{baseUrl}}/solicitacoes/{{solicitacaoId}}/transicoes
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "status_novo": "FORMALIZADO",
+  "motivo": "Ciência simulada da Direção."
+}
+
+### Iniciar execução (Secretaria; solicitação formalizada)
+POST {{baseUrl}}/solicitacoes/{{solicitacaoId}}/transicoes
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "status_novo": "EM_EXECUCAO",
+  "motivo": "Acompanhamento do estágio iniciado."
+}

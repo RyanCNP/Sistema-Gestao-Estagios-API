@@ -24,6 +24,7 @@ export const getHistoricoStatusBySolicitacaoId = async (
 ) => {
   const historicos = await HistoricoStatus.findAll({
     where: { solicitacao_id },
+    order: [["id", "ASC"]],
   });
   if (historicos.length === 0) {
     throw new ApiError(

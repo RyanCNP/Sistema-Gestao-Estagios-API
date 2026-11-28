@@ -4,6 +4,7 @@ import {
   getSolicitacao,
   getSolicitacoes,
   getSolicitacoesByAlunoRoute,
+  transitionExistingSolicitacao,
   updateExistingSolicitacao,
 } from "../controllers/solicitacao.controller";
 import { requireAuthentication } from "../middlewares/auth.middleware";
@@ -30,6 +31,18 @@ router.get(
   requireProfiles(...PERFIS_DOSSIE_E_ALUNO),
   requireSolicitacaoAccess(),
   getSolicitacao
+);
+router.post(
+  "/:id/transicoes",
+  requireProfiles(
+    "ALUNO",
+    "SECRETARIA",
+    "PROFESSOR",
+    "COORDENACAO",
+    "DIRECAO"
+  ),
+  requireSolicitacaoAccess(),
+  transitionExistingSolicitacao
 );
 router.post("/", requireProfiles("ALUNO"), createNewSolicitacao);
 router.patch(
