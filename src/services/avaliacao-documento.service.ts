@@ -6,6 +6,7 @@ import type { ResultadoAvaliacaoDocumento } from "../interfaces/avaliacao-docume
 import { AvaliacaoDocumento } from "../models/AvaliacaoDocumento.model";
 import { Documento } from "../models/Documento.model";
 import { Solicitacao } from "../models/Solicitacao.model";
+import { registrarAuditoria } from "./auditoria.service";
 
 export async function createAvaliacaoDocumento(
   documentoId: number,
@@ -32,7 +33,7 @@ export async function createAvaliacaoDocumento(
       );
     }
 
-    return AvaliacaoDocumento.create(
+    const avaliacao = await AvaliacaoDocumento.create(
       {
         documento_id: documento.id,
         avaliador_id: avaliador.id,
@@ -43,5 +44,21 @@ export async function createAvaliacaoDocumento(
       },
       { transaction }
     );
+    await registrarAuditoria(
+      {
+        actor: avaliador,
+        action: "AVALIAR",
+        entity: "DOCUMENTO",
+        entityId: documento.id,
+        after: {
+          resultado: avaliacao.resultado,
+          justificativa: avaliacao.justificativa,
+          perfil_avaliador: avaliacao.perfil_avaliador,
+        },
+        reason: justificativa,
+      },
+      transaction
+    );
+    return avaliacao;
   });
 }

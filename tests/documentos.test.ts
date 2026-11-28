@@ -76,6 +76,12 @@ test("upload documental é privado, limitado e exige conferência da Secretaria"
       situacao_matricula: "REGULAR",
     }),
   ]);
+  const concedente = await models.Concedente.create({
+    razao_social: "Concedente de teste",
+    identificador: "DOC-CONC-001",
+    contato: "contato@documentos.local",
+    situacao_convenio_declarada: "ATIVO",
+  });
   const workflow = testRequire("../src/services/workflow.service");
   const solicitacao = await workflow.createDraftSolicitacao(
     {
@@ -84,10 +90,18 @@ test("upload documental é privado, limitado e exige conferência da Secretaria"
       status: "RASCUNHO",
       criada_em: new Date().toISOString(),
       enviada_em: null,
-      concedente_id: null,
+      concedente_id: concedente.id,
     },
     alunoUsuario.id
   );
+  await models.PlanoAtividade.create({
+    solicitacao_id: solicitacao.id,
+    descricao: "Atividades supervisionadas de teste",
+    tecnicas: "Desenvolvimento de software",
+    periodo_inicio: "2026-01-01",
+    periodo_fim: "2026-12-31",
+    horas_previstas: 240,
+  });
   const solicitacaoOutroAluno = await workflow.createDraftSolicitacao(
     {
       aluno_id: outroAluno.id,
@@ -219,6 +233,15 @@ test("upload documental é privado, limitado e exige conferência da Secretaria"
     { id: secretaria.id, perfil: "SECRETARIA" },
     "EM_CONFERENCIA",
     "Iniciar conferência documental."
+  );
+  const solicitacaoService = testRequire("../src/services/solicitacao.service");
+  await solicitacaoService.updateSeguroSolicitacao(
+    solicitacao.id,
+    {
+      seguro_status: "CONFIRMADO",
+      seguro_responsavel: "Concedente de teste",
+    },
+    { id: secretaria.id, perfil: "SECRETARIA" }
   );
 
   const deniedReview = await fetch(

@@ -75,6 +75,12 @@ test("workflow exige as etapas acadêmicas e registra a formalização simulada"
     curso_id: curso.id,
     situacao_matricula: "REGULAR",
   });
+  const concedente = await models.Concedente.create({
+    razao_social: "Concedente de teste",
+    identificador: "CONC-TESTE-001",
+    contato: "contato@teste.local",
+    situacao_convenio_declarada: "ATIVO",
+  });
 
   const solicitacao = await workflow.createDraftSolicitacao(
     {
@@ -83,10 +89,18 @@ test("workflow exige as etapas acadêmicas e registra a formalização simulada"
       status: "RASCUNHO",
       criada_em: new Date().toISOString(),
       enviada_em: null,
-      concedente_id: null,
+      concedente_id: concedente.id,
     },
     alunoUsuario.id
   );
+  await models.PlanoAtividade.create({
+    solicitacao_id: solicitacao.id,
+    descricao: "Atividades de desenvolvimento supervisionado",
+    tecnicas: "Análise e desenvolvimento de software",
+    periodo_inicio: "2026-01-01",
+    periodo_fim: "2026-12-31",
+    horas_previstas: 240,
+  });
 
   const alunoIrregularUsuario = await criarUsuario(
     "ALUNO",
@@ -108,6 +122,49 @@ test("workflow exige as etapas acadêmicas e registra a formalização simulada"
       concedente_id: null,
     },
     alunoIrregularUsuario.id
+  );
+  const cursoSemEquiparacao = await models.Curso.create({
+    nome: "Curso sem equiparação",
+    carga_horaria_estagio: 100,
+    permite_equiparacao: false,
+  });
+  const alunoEquiparacaoUsuario = await criarUsuario(
+    "ALUNO",
+    "aluno-equiparacao@teste.local"
+  );
+  const alunoEquiparacao = await models.Aluno.create({
+    usuario_id: alunoEquiparacaoUsuario.id,
+    matricula: "TESTE-003",
+    curso_id: cursoSemEquiparacao.id,
+    situacao_matricula: "REGULAR",
+  });
+  const solicitacaoEquiparacao = await workflow.createDraftSolicitacao(
+    {
+      aluno_id: alunoEquiparacao.id,
+      modalidade: "EQUIPARACAO",
+      status: "RASCUNHO",
+      criada_em: new Date().toISOString(),
+      enviada_em: null,
+      concedente_id: null,
+    },
+    alunoEquiparacaoUsuario.id
+  );
+  await models.PlanoAtividade.create({
+    solicitacao_id: solicitacaoEquiparacao.id,
+    descricao: "Atividade acadêmica equivalente",
+    tecnicas: "Competências curriculares",
+    periodo_inicio: "2026-01-01",
+    periodo_fim: "2026-06-30",
+    horas_previstas: 100,
+  });
+  await assert.rejects(
+    workflow.transitionSolicitacao(
+      solicitacaoEquiparacao.id,
+      { id: alunoEquiparacaoUsuario.id, perfil: "ALUNO" },
+      "ENVIADO",
+      "Tentar enviar equiparação não prevista no PPC."
+    ),
+    (error: { httpCode?: number }) => error.httpCode === 403
   );
   await assert.rejects(
     workflow.transitionSolicitacao(
@@ -165,6 +222,26 @@ test("workflow exige as etapas acadêmicas e registra a formalização simulada"
     { id: secretaria.id, perfil: "SECRETARIA" },
     "EM_CONFERENCIA",
     "Conferência iniciada."
+  );
+  const solicitacaoService = testRequire("../src/services/solicitacao.service");
+  await assert.rejects(
+    solicitacaoService.updateSeguroSolicitacao(
+      solicitacao.id,
+      {
+        seguro_status: "CONFIRMADO",
+        seguro_responsavel: "Declaração do aluno",
+      },
+      { id: alunoUsuario.id, perfil: "ALUNO" }
+    ),
+    (error: { httpCode?: number }) => error.httpCode === 403
+  );
+  await solicitacaoService.updateSeguroSolicitacao(
+    solicitacao.id,
+    {
+      seguro_status: "CONFIRMADO",
+      seguro_responsavel: "Concedente de teste",
+    },
+    { id: secretaria.id, perfil: "SECRETARIA" }
   );
 
   await assert.rejects(
@@ -239,6 +316,28 @@ test("workflow exige as etapas acadêmicas e registra a formalização simulada"
     justificativa: "PAE conferido após ajuste.",
     data_hora: new Date().toISOString(),
   });
+  await solicitacaoService.updateSeguroSolicitacao(
+    solicitacao.id,
+    { seguro_status: "PENDENTE", seguro_responsavel: null },
+    { id: secretaria.id, perfil: "SECRETARIA" }
+  );
+  await assert.rejects(
+    workflow.transitionSolicitacao(
+      solicitacao.id,
+      { id: secretaria.id, perfil: "SECRETARIA" },
+      "EM_ANALISE_PROFESSOR",
+      "Tentar encaminhar sem confirmação do seguro."
+    ),
+    (error: { httpCode?: number }) => error.httpCode === 409
+  );
+  await solicitacaoService.updateSeguroSolicitacao(
+    solicitacao.id,
+    {
+      seguro_status: "CONFIRMADO",
+      seguro_responsavel: "Concedente de teste",
+    },
+    { id: secretaria.id, perfil: "SECRETARIA" }
+  );
   await workflow.transitionSolicitacao(
     solicitacao.id,
     { id: secretaria.id, perfil: "SECRETARIA" },
@@ -340,6 +439,59 @@ test("workflow exige as etapas acadêmicas e registra a formalização simulada"
       expiresIn: "1h",
     });
   const transitionUrl = `http://127.0.0.1:${address.port}/solicitacoes/${solicitacao.id}/transicoes`;
+  const createManagedUser = await fetch(
+    `http://127.0.0.1:${address.port}/usuarios`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${tokenFor(administrador.id)}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        nome: "Conta administrada",
+        email: "direcao-criada@teste.local",
+        password: "SenhaDemonstracao@2026",
+        perfil: "DIRECAO",
+      }),
+    }
+  );
+  assert.equal(createManagedUser.status, 201);
+  const managedUser = await createManagedUser.json();
+  assert.equal("senha_hash" in managedUser, false);
+  const userAudit = await models.Auditoria.findOne({
+    where: { entidade: "USUARIO", entidade_id: managedUser.id },
+  });
+  assert.ok(userAudit);
+  assert.equal(
+    JSON.stringify(userAudit?.dados_novos).includes("SenhaDemonstracao@2026"),
+    false
+  );
+  const direcaoQueueResponse = await fetch(
+    `http://127.0.0.1:${address.port}/solicitacoes/direcao`,
+    { headers: { Authorization: `Bearer ${tokenFor(direcao.id)}` } }
+  );
+  assert.equal(direcaoQueueResponse.status, 200);
+  const direcaoQueue = await direcaoQueueResponse.json();
+  assert.equal(direcaoQueue.length, 1);
+  assert.match(direcaoQueue[0].protocolo, /^EST-\d{4}-\d{6}$/);
+
+  const deniedDirectionQueue = await fetch(
+    `http://127.0.0.1:${address.port}/solicitacoes/direcao`,
+    { headers: { Authorization: `Bearer ${tokenFor(administrador.id)}` } }
+  );
+  assert.equal(deniedDirectionQueue.status, 403);
+
+  const auditResponse = await fetch(
+    `http://127.0.0.1:${address.port}/auditorias?limit=50`,
+    { headers: { Authorization: `Bearer ${tokenFor(administrador.id)}` } }
+  );
+  assert.equal(auditResponse.status, 200);
+  assert.ok((await auditResponse.json()).length > 0);
+  const deniedAuditResponse = await fetch(
+    `http://127.0.0.1:${address.port}/auditorias`,
+    { headers: { Authorization: `Bearer ${tokenFor(alunoUsuario.id)}` } }
+  );
+  assert.equal(deniedAuditResponse.status, 403);
 
   const deniedTransition = await fetch(transitionUrl, {
     method: "POST",

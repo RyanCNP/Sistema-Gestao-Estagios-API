@@ -54,6 +54,9 @@ const tiposDocumento: readonly TipoDocumento[] = [
   "PAE",
   "COMPROVANTE_VINCULO",
   "RELATORIO_ORIENTADOR",
+  "COMPROVANTE_SEGURO",
+  "RELATORIO_PARCIAL",
+  "RELATORIO_FINAL",
   "OUTRO",
 ];
 
@@ -75,7 +78,7 @@ export const uploadDocumento = async (req: Request, res: Response) => {
       caminho_seguro: storageKey,
       enviado_por: usuario.id,
       data_envio: new Date().toISOString(),
-    });
+    }, usuario);
     res.status(201).json(documento.toJSON());
   } catch (error) {
     try {

@@ -4,8 +4,10 @@ import {
   getSolicitacao,
   getSolicitacoes,
   getSolicitacoesByAlunoRoute,
+  getSolicitacoesDaDirecao,
   transitionExistingSolicitacao,
   updateExistingSolicitacao,
+  updateSeguroSolicitacaoRoute,
 } from "../controllers/solicitacao.controller";
 import { requireAuthentication } from "../middlewares/auth.middleware";
 import {
@@ -20,6 +22,11 @@ const router = express.Router();
 
 router.use(requireAuthentication);
 router.get("/", requireProfiles(...PERFIS_OPERACIONAIS), getSolicitacoes);
+router.get(
+  "/direcao",
+  requireProfiles("DIRECAO"),
+  getSolicitacoesDaDirecao
+);
 router.get(
   "/aluno/:alunoId",
   requireProfiles(...PERFIS_OPERACIONAIS, "ALUNO"),
@@ -45,6 +52,12 @@ router.post(
   transitionExistingSolicitacao
 );
 router.post("/", requireProfiles("ALUNO"), createNewSolicitacao);
+router.patch(
+  "/:id/seguro",
+  requireProfiles("SECRETARIA"),
+  requireSolicitacaoAccess(),
+  updateSeguroSolicitacaoRoute
+);
 router.patch(
   "/:id",
   requireProfiles("ALUNO"),

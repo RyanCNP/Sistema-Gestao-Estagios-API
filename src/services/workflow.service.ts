@@ -13,7 +13,11 @@ import { AvaliacaoDocumento } from "../models/AvaliacaoDocumento.model";
 import { Documento } from "../models/Documento.model";
 import { HistoricoStatus } from "../models/HistoricoStatus.model";
 import { Parecer } from "../models/Parecer.model";
+import { PlanoAtividade } from "../models/PlanoAtividade.model";
+import { CursoModel } from "../models/Curso.model";
+import { Relatorio } from "../models/Relatorio.model";
 import { Solicitacao } from "../models/Solicitacao.model";
+import { registrarAuditoria } from "./auditoria.service";
 import {
   createWorkflowNotifications,
   publishWorkflowNotification,
@@ -61,6 +65,21 @@ export async function createDraftSolicitacao(
         data_hora: attributes.criada_em,
       },
       { transaction }
+    );
+    await registrarAuditoria(
+      {
+        actor: { id: autorId, perfil: "ALUNO" },
+        action: "CRIAR",
+        entity: "SOLICITACAO",
+        entityId: solicitacao.id,
+        after: {
+          modalidade: solicitacao.modalidade,
+          status: solicitacao.status,
+          concedente_id: solicitacao.concedente_id,
+        },
+        reason: "Rascunho criado pelo aluno.",
+      },
+      transaction
     );
     await transaction.commit();
     committed = true;
@@ -137,6 +156,91 @@ async function assertStudentMaySendRegular(
   });
   if (outraSolicitacaoAberta) {
     throw conflict("Já existe uma solicitação de estágio regular em aberto.");
+  }
+}
+
+async function assertCourseAllowsEquivalencia(
+  solicitacao: Solicitacao,
+  transaction: Transaction
+) {
+  if (solicitacao.modalidade !== "EQUIPARACAO") return;
+  const aluno = await Aluno.findByPk(solicitacao.aluno_id, { transaction });
+  const curso = aluno
+    ? await CursoModel.findByPk(aluno.curso_id, { transaction })
+    : null;
+  if (!curso || !curso.permite_equiparacao) {
+    throw new ApiError(
+      "A equiparação não está prevista no PPC do curso do aluno.",
+      HttpCode.Forbidden
+    );
+  }
+}
+
+async function assertPlanExists(
+  solicitacao: Solicitacao,
+  transaction: Transaction
+) {
+  const plan = await PlanoAtividade.findOne({
+    where: { solicitacao_id: solicitacao.id },
+    transaction,
+  });
+  if (!plan) {
+    throw conflict(
+      "Preencha os dados do PAE ou da atividade antes de enviar a solicitação."
+    );
+  }
+}
+
+async function assertFinalReportApproved(
+  solicitacao: Solicitacao,
+  transaction: Transaction
+) {
+  const finalReport = await Relatorio.findOne({
+    where: { solicitacao_id: solicitacao.id, tipo: "FINAL" },
+    order: [["id", "DESC"]],
+    transaction,
+  });
+  if (!finalReport || finalReport.estado_avaliacao !== "APROVADO") {
+    throw conflict(
+      "A Secretaria só pode encerrar o estágio após a aprovação do relatório final pelo Professor."
+    );
+  }
+}
+
+async function assertFinalReportSubmitted(
+  solicitacao: Solicitacao,
+  transaction: Transaction
+) {
+  const finalReport = await Relatorio.findOne({
+    where: { solicitacao_id: solicitacao.id, tipo: "FINAL" },
+    order: [["id", "DESC"]],
+    transaction,
+  });
+  if (!finalReport || finalReport.estado_avaliacao !== "PENDENTE") {
+    throw conflict(
+      "Envie uma nova versão pendente do relatório final antes de solicitar a avaliação."
+    );
+  }
+  if (solicitacao.modalidade === "ESTAGIO_REGULAR") {
+    const plan = await PlanoAtividade.findOne({
+      where: { solicitacao_id: solicitacao.id },
+      transaction,
+    });
+    if (plan && plan.horas_previstas >= 240) {
+      const partialReport = await Relatorio.findOne({
+        where: {
+          solicitacao_id: solicitacao.id,
+          tipo: "PARCIAL",
+          estado_avaliacao: "APROVADO",
+        },
+        transaction,
+      });
+      if (!partialReport) {
+        throw conflict(
+          "O relatório parcial deve estar aprovado antes da avaliação final para planos de 240 horas ou mais."
+        );
+      }
+    }
   }
 }
 
@@ -277,6 +381,24 @@ async function assertCanAdvance(
     if (current === "RASCUNHO" && target === "ENVIADO") {
       if (solicitacao.modalidade === "ESTAGIO_REGULAR") {
         await assertStudentMaySendRegular(solicitacao, transaction);
+        if (solicitacao.concedente_id === null) {
+          throw conflict(
+            "Selecione a concedente antes de enviar o estágio regular."
+          );
+        }
+      }
+      await assertCourseAllowsEquivalencia(solicitacao, transaction);
+      await assertPlanExists(solicitacao, transaction);
+      return;
+    }
+
+    if (current === "EM_EXECUCAO" && target === "EM_AVALIACAO_FINAL") {
+      await assertFinalReportSubmitted(solicitacao, transaction);
+      if (!motivo.trim()) {
+        throw new ApiError(
+          "Informe a observação do envio para avaliação final.",
+          HttpCode.BadRequest
+        );
       }
       return;
     }
@@ -300,6 +422,7 @@ async function assertCanAdvance(
         ? "EM_CONFERENCIA"
         : returnStatus;
       if (target === expectedTarget) {
+        await assertCourseAllowsEquivalencia(solicitacao, transaction);
         if (solicitacao.modalidade === "ESTAGIO_REGULAR") {
           await assertStudentMaySendRegular(solicitacao, transaction);
         }
@@ -319,6 +442,15 @@ async function assertCanAdvance(
 
     if (current === "EM_CONFERENCIA" && target === "EM_ANALISE_PROFESSOR") {
       await assertDocumentsReviewed(solicitacao, transaction);
+      if (
+        solicitacao.modalidade === "ESTAGIO_REGULAR" &&
+        (solicitacao.seguro_status !== "CONFIRMADO" ||
+          !solicitacao.seguro_responsavel?.trim())
+      ) {
+        throw conflict(
+          "A Secretaria deve confirmar o seguro contra acidentes pessoais e informar o responsável."
+        );
+      }
       if (!motivo.trim()) {
         throw new ApiError(
           "Informe o motivo do encaminhamento acadêmico.",
@@ -327,6 +459,35 @@ async function assertCanAdvance(
       }
       return;
     }
+
+    if (current === "EM_AVALIACAO_FINAL" && target === "CONCLUIDO") {
+      await assertFinalReportApproved(solicitacao, transaction);
+      if (!motivo.trim()) {
+        throw new ApiError(
+          "Informe o motivo do encerramento do estágio.",
+          HttpCode.BadRequest
+        );
+      }
+      return;
+    }
+  }
+
+  if (
+    user.perfil === "PROFESSOR" &&
+    ["EM_EXECUCAO", "EM_AVALIACAO_FINAL"].includes(current) &&
+    target === "AGUARDANDO_CORRECAO"
+  ) {
+    const report = await Relatorio.findOne({
+      where: { solicitacao_id: solicitacao.id },
+      order: [["id", "DESC"]],
+      transaction,
+    });
+    if (!report || report.estado_avaliacao !== "SOLICITAR_AJUSTE") {
+      throw conflict(
+        "Registre a solicitação de ajuste em um relatório antes de devolver o processo."
+      );
+    }
+    return;
   }
 
   if (
@@ -351,6 +512,7 @@ async function assertCanAdvance(
     user.perfil === "COORDENACAO" &&
     current === "EM_ANALISE_COORDENACAO"
   ) {
+    await assertCourseAllowsEquivalencia(solicitacao, transaction);
     const opinion = await getLatestStageOpinion(
       solicitacao.id,
       user.id,
@@ -429,9 +591,19 @@ export async function transitionSolicitacao(
     const updateAttributes: {
       status: StatusSolicitacao;
       enviada_em?: string;
+      protocolo?: string;
     } = { status: target };
     if (user.perfil === "ALUNO" && target === "ENVIADO") {
       updateAttributes.enviada_em = dataHora;
+    }
+    if (
+      user.perfil === "SECRETARIA" &&
+      solicitacao.status === "EM_CONFERENCIA" &&
+      target === "EM_ANALISE_PROFESSOR" &&
+      !solicitacao.protocolo
+    ) {
+      const year = new Date(dataHora).getUTCFullYear();
+      updateAttributes.protocolo = `EST-${year}-${String(solicitacao.id).padStart(6, "0")}`;
     }
 
     const [updatedCount] = await Solicitacao.update(updateAttributes, {
@@ -452,6 +624,24 @@ export async function transitionSolicitacao(
         data_hora: dataHora,
       },
       { transaction }
+    );
+    await registrarAuditoria(
+      {
+        actor: user,
+        action: "TRANSICAO_STATUS",
+        entity: "SOLICITACAO",
+        entityId: solicitacao.id,
+        before: {
+          status: solicitacao.status,
+          protocolo: solicitacao.protocolo,
+        },
+        after: {
+          status: target,
+          protocolo: updateAttributes.protocolo ?? solicitacao.protocolo,
+        },
+        reason: motivo.trim(),
+      },
+      transaction
     );
 
     const updatedSolicitacao = await Solicitacao.findByPk(solicitacao.id, {

@@ -27,7 +27,7 @@
     "seed:undo:all": "npx sequelize-cli db:seed:undo:all",
     "build": "tsc",
     "start:dist": "node dist/app.js",
-    "test": "node --import tsx --test tests/workflow.test.ts tests/notificacao.test.ts tests/documentos.test.ts"
+    "test": "node --import tsx --test tests/workflow.test.ts tests/notificacao.test.ts tests/documentos.test.ts tests/relatorios.test.ts"
   },
   "devDependencies": {
     "@types/better-sqlite3": "^9.6.0",

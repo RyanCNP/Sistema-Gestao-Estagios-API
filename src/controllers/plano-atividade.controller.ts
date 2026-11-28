@@ -4,6 +4,7 @@ import {
   optionalString,
   parseIdParam,
   readBody,
+  requireAuthenticatedUser,
   requireAtLeastOneField,
   requiredInteger,
   requiredString,
@@ -49,7 +50,7 @@ export const createNewPlanoAtividade = async (
     periodo_inicio: requiredString(body, "periodo_inicio", 30),
     periodo_fim: requiredString(body, "periodo_fim", 30),
     horas_previstas: requiredInteger(body, "horas_previstas", 1),
-  });
+  }, requireAuthenticatedUser(req));
   res.status(201).json(plano.toJSON());
 };
 
@@ -58,7 +59,9 @@ export const updateExistingPlanoAtividade = async (
   res: Response
 ) => {
   const body = readBody(req.body);
-  const attributes: Partial<Omit<PlanoAtividadeAttributes, "id">> = {};
+  const attributes: Partial<
+    Omit<PlanoAtividadeAttributes, "id" | "solicitacao_id">
+  > = {};
   const descricao = optionalString(body, "descricao");
   const tecnicas = optionalString(body, "tecnicas");
   const periodoInicio = optionalString(body, "periodo_inicio", 30);
@@ -74,7 +77,8 @@ export const updateExistingPlanoAtividade = async (
 
   const plano = await updatePlanoAtividade(
     parseIdParam(req.params.id),
-    attributes
+    attributes,
+    requireAuthenticatedUser(req)
   );
   res.status(200).json(plano.toJSON());
 };

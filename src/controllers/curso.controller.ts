@@ -3,6 +3,7 @@ import { ApiError } from '../errors/ApiError.error';
 import { HttpCode } from '../enums/HttpCode.enum';
 import type { CursoAttributes } from '../interfaces/curso.interface';
 import { createCurso, getAllCursos, getCursoByName, updateCurso } from '../services/curso.service';
+import { requireAuthenticatedUser } from './controller.utils';
 
 type CursoInput = Pick<CursoAttributes, 'nome' | 'carga_horaria_estagio' | 'permite_equiparacao'>;
 type CursoUpdateInput = Pick<CursoAttributes, 'carga_horaria_estagio' | 'permite_equiparacao'>;
@@ -88,7 +89,8 @@ export const createNewCurso = async (req: Request, res: Response) => {
     const newCurso = await createCurso(
         curso.nome,
         curso.carga_horaria_estagio,
-        curso.permite_equiparacao
+        curso.permite_equiparacao,
+        requireAuthenticatedUser(req)
     );
     res.status(201).json({
         message: 'Curso criado com sucesso',
@@ -107,7 +109,8 @@ export const updateExistingCurso = async (req: Request, res: Response) => {
     const updatedCurso = await updateCurso(
         nome,
         curso.carga_horaria_estagio,
-        curso.permite_equiparacao
+        curso.permite_equiparacao,
+        requireAuthenticatedUser(req)
     );
     res.status(200).json({
         message: 'Curso atualizado com sucesso',

@@ -88,7 +88,7 @@ export const createNewUsuario = async (req: Request, res: Response) => {
     senha_hash: await hashPassword(readPassword(body)),
     perfil: requiredEnum(body, "perfil", perfis),
     ativo: optionalBoolean(body, "ativo") ?? true,
-  });
+  }, requireAuthenticatedUser(req));
   res.status(201).json(usuario.toJSON());
 };
 
@@ -120,6 +120,10 @@ export const updateExistingUsuario = async (req: Request, res: Response) => {
   }
   requireAtLeastOneField(attributes);
 
-  const usuario = await updateUsuario(usuarioId, attributes);
+  const usuario = await updateUsuario(
+    usuarioId,
+    attributes,
+    usuarioAutenticado
+  );
   res.status(200).json(usuario.toJSON());
 };

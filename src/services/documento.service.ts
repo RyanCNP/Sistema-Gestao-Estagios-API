@@ -6,6 +6,8 @@ import { AvaliacaoDocumento } from "../models/AvaliacaoDocumento.model";
 import { Documento } from "../models/Documento.model";
 import { Solicitacao } from "../models/Solicitacao.model";
 import { Usuario } from "../models/Usuario.model";
+import type { PerfilUsuario } from "../interfaces/domain.types";
+import { registrarAuditoria } from "./auditoria.service";
 
 export const getAllDocumentos = async () => {
   const documentos = await Documento.findAll();
@@ -61,7 +63,8 @@ export const getDocumentosBySolicitacaoId = async (solicitacao_id: number) => {
 };
 
 export const createStudentDocumento = async (
-  attributes: DocumentoCreationAttributes
+  attributes: DocumentoCreationAttributes,
+  actor: { id: number; perfil: PerfilUsuario }
 ) =>
   sequelize.transaction(async (transaction) => {
     const solicitacao = await Solicitacao.findByPk(attributes.solicitacao_id, {
@@ -70,14 +73,39 @@ export const createStudentDocumento = async (
     if (!solicitacao) {
       throw new ApiError("Solicitação não encontrada", HttpCode.NotFound);
     }
-    if (!["RASCUNHO", "AGUARDANDO_CORRECAO"].includes(solicitacao.status)) {
+    const reportUpload = [
+      "RELATORIO_PARCIAL",
+      "RELATORIO_FINAL",
+    ].includes(attributes.tipo);
+    const allowedStatuses = reportUpload
+      ? ["EM_EXECUCAO", "AGUARDANDO_CORRECAO"]
+      : ["RASCUNHO", "AGUARDANDO_CORRECAO"];
+    if (!allowedStatuses.includes(solicitacao.status)) {
       throw new ApiError(
-        "Só é possível enviar documentos em rascunho ou aguardando correção.",
+        reportUpload
+          ? "Relatórios só podem ser enviados durante a execução ou quando solicitada uma correção."
+          : "Só é possível enviar documentos em rascunho ou aguardando correção.",
         HttpCode.Conflict
       );
     }
 
-    return Documento.create(attributes, { transaction });
+    const documento = await Documento.create(attributes, { transaction });
+    await registrarAuditoria(
+      {
+        actor,
+        action: "ENVIAR",
+        entity: "DOCUMENTO",
+        entityId: documento.id,
+        after: {
+          solicitacao_id: documento.solicitacao_id,
+          tipo: documento.tipo,
+          nome_arquivo: documento.nome_arquivo,
+          enviado_por: documento.enviado_por,
+        },
+      },
+      transaction
+    );
+    return documento;
   });
 
 export const getPrivateDocumentoById = async (id: number) => {

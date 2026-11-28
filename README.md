@@ -74,26 +74,41 @@ As rotas de recursos exigem autenticação e autorização pelo perfil associado
 | Direção | Consulta somente dossiês nos estados `AGUARDANDO_ASSINATURA` e `FORMALIZADO`. |
 | Administrador técnico | Gerencia usuários e cursos/concedentes, sem acesso para criar pareceres ou consultar dados acadêmicos. |
 
-O acesso a documentos, pareceres, relatórios, planos, horas, assinaturas simuladas e histórico segue a solicitação correspondente; alunos só acessam dados dos próprios processos. As transições permitidas são executadas pelo backend e cada uma grava autor, origem, destino, motivo e data no histórico.
+O acesso a documentos, pareceres, relatórios, planos, horas, assinaturas simuladas e histórico segue a solicitação correspondente; alunos só acessam dados dos próprios processos. As transições permitidas são executadas pelo backend e cada uma grava autor, origem, destino, motivo e data no histórico. Alterações administrativas e ações relevantes também são persistidas em `auditorias`; somente o perfil `ADMIN` pode consultar `GET /auditorias`. Os dados auditados de usuários nunca incluem senhas ou hashes.
 
-## Workflow inicial
+## Workflow
 
 `POST /solicitacoes` cria somente um rascunho e registra essa criação no histórico. Para avançar, use `POST /solicitacoes/:id/transicoes` com `status_novo` e `motivo`. O backend valida o perfil, o estado atual e a etapa permitida:
 
 | Etapa | Transição permitida |
 | --- | --- |
-| Aluno | `RASCUNHO → ENVIADO`; estágio regular exige matrícula regular e nenhuma outra solicitação regular aberta. Após correção, retorna à etapa solicitante; se anexar nova versão durante análise acadêmica, retorna à conferência da Secretaria. |
-| Secretaria | `ENVIADO → EM_CONFERENCIA`; `EM_CONFERENCIA → AGUARDANDO_CORRECAO` ou `EM_ANALISE_PROFESSOR`; `FORMALIZADO → EM_EXECUCAO`. Para encaminhar estágio regular, exige registros de TCE e PAE. |
-| Professor | `EM_ANALISE_PROFESSOR → EM_ANALISE_COORDENACAO`, `AGUARDANDO_CORRECAO` ou `INDEFERIDO`, conforme o parecer registrado nessa etapa. |
+| Aluno | `RASCUNHO → ENVIADO`; exige plano de atividades preenchido, matrícula regular e ausência de outro estágio regular aberto. Para estágio regular, também exige concedente. A equiparação só pode ser enviada se o curso permitir no PPC. Após correção, retorna à etapa solicitante; se anexar nova versão durante análise acadêmica, retorna à conferência da Secretaria. `EM_EXECUCAO → EM_AVALIACAO_FINAL` após envio do relatório final; para planos regulares de 240 horas ou mais, o relatório parcial deve estar aprovado primeiro. |
+| Secretaria | `ENVIADO → EM_CONFERENCIA`; `EM_CONFERENCIA → AGUARDANDO_CORRECAO` ou `EM_ANALISE_PROFESSOR`; `FORMALIZADO → EM_EXECUCAO`; `EM_AVALIACAO_FINAL → CONCLUIDO`, após aprovação do relatório final pelo Professor. Para encaminhar estágio regular, exige TCE, PAE e confirmação do seguro com responsável registrado. O protocolo interno é atribuído ao encaminhar para análise acadêmica. |
+| Professor | `EM_ANALISE_PROFESSOR → EM_ANALISE_COORDENACAO`, `AGUARDANDO_CORRECAO` ou `INDEFERIDO`, conforme o parecer registrado nessa etapa. Durante execução e avaliação final, também avalia relatórios e pode solicitar correção justificada. |
 | Coordenação | `EM_ANALISE_COORDENACAO → AGUARDANDO_ASSINATURA`, `CONCLUIDO`, `PARCIAL`, `AGUARDANDO_CORRECAO` ou `INDEFERIDO`, conforme modalidade e parecer. Deferimento parcial exige `horas_reconhecidas` e justificativa. |
 | Direção | `AGUARDANDO_ASSINATURA → FORMALIZADO`, somente após parecer favorável do Professor e decisão da Coordenação. O backend grava ciência simulada; não é assinatura oficial. |
 
 Pareceres só podem ser registrados pelo Professor ou pela Coordenação na própria etapa. O campo `etapa` é definido pelo backend; decisões parciais exigem horas reconhecidas. A Direção consulta os registros em `GET /assinaturas-solicitacao/solicitacao/:id`.
 
+### Plano, seguro e protocolo
+
+Cada solicitação precisa ter um plano com descrição, técnicas/competências,
+período e horas previstas antes do envio. Para estágio regular, os dados são o
+PAE; para equivalência/equiparação descrevem a atividade comprovada. A
+Coordenação não pode avançar uma equiparação se o curso não a permitir.
+
+Durante `EM_CONFERENCIA`, somente a Secretaria pode usar
+`PATCH /solicitacoes/:id/seguro` com `seguro_status` (`PENDENTE` ou
+`CONFIRMADO`) e `seguro_responsavel`. Para estágio regular, o seguro precisa
+estar confirmado e o responsável informado antes do encaminhamento acadêmico;
+o Aluno não pode alterar esses campos. Ao encaminhar um processo validado, a
+API registra um protocolo interno estável no formato `EST-AAAA-000001`.
+
 ### Envio e conferência de documentos
 
 O Aluno pode enviar documentos PDF enquanto a solicitação estiver em
-`RASCUNHO` ou `AGUARDANDO_CORRECAO`. O endpoint
+`RASCUNHO` ou `AGUARDANDO_CORRECAO`; durante `EM_EXECUCAO`, pode anexar os
+relatórios parcial e final. O endpoint
 `POST /documentos/solicitacao/:solicitacaoId` recebe `multipart/form-data` com
 `tipo` e `arquivo`. São aceitos apenas PDFs de até 10 MiB. Os arquivos ficam
 fora da pasta pública, em `DOCUMENT_STORAGE_PATH` (padrão
@@ -116,9 +131,27 @@ envio substitui a versão considerada mais recente e precisa de nova avaliação
 Se o aluno enviar uma nova versão durante uma correção solicitada na etapa
 acadêmica, o retorno passa pela conferência da Secretaria antes de retomar a
 análise.
-Alunos só podem consultar e baixar documentos dos próprios processos. A
-migration de avaliações documentais é aplicada com `npm run migrate`; não
+Alunos só podem consultar e baixar documentos dos próprios processos. As
+migrations de avaliações documentais e dos campos de protocolo, seguro,
+avaliação de relatórios e auditoria são aplicadas com `npm run migrate`; não
 execute migrations no banco real sem revisar o ambiente de destino.
+
+### Relatórios e encerramento
+
+`POST /relatorios` recebe `solicitacao_id`, `tipo`, `periodo_inicio`,
+`periodo_fim` e o `arquivo_id` de um PDF anexado com tipo correspondente
+(`RELATORIO_PARCIAL` ou `RELATORIO_FINAL`). O período precisa estar dentro do
+plano, não pode ultrapassar seis meses e os relatórios não podem ficar
+separados por mais de seis meses. Para planos regulares de 240 horas ou mais,
+um relatório parcial aprovado é pré-requisito para o final.
+
+O Professor avalia a versão mais recente por
+`POST /relatorios/:id/avaliacao`, com resultado `APROVADO` ou
+`SOLICITAR_AJUSTE` e justificativa obrigatória. Se solicitar ajuste, o processo
+retorna ao Aluno; a nova versão mantém o período e passa por nova avaliação.
+Após aprovação do relatório final, a Secretaria registra o encerramento com a
+transição `EM_AVALIACAO_FINAL → CONCLUIDO`. A Direção lista somente dossiês
+autorizados em `GET /solicitacoes/direcao`.
 
 As transições do workflow gravam notificações persistentes para o aluno e para
 os perfis da próxima etapa. `GET /notificacoes` lista as notificações do usuário
@@ -129,7 +162,11 @@ ocorre fora da transação do workflow; falhas ficam registradas na notificaçã
 nunca desfazem uma transição já confirmada. Execute `npm run migrate` para criar
 a tabela persistente de notificações.
 
-Esta etapa cobre o fluxo até a formalização e o início da execução. A transição de relatórios para avaliação final, o encerramento documental pela Secretaria e a auditoria das alterações administrativas ainda precisam ser implementados.
+O MVP contempla o ciclo de solicitação, protocolo interno, análise humana de
+documentos e relatórios, formalização demonstrativa, acompanhamento, avaliação
+final, encerramento pela Secretaria e trilha de auditoria. A ciência da Direção
+continua simulada e não substitui assinatura oficial, SEI ou integração
+institucional.
 
 Para validar os fluxos de workflow, documentos e notificações, execute
 `npm test` e `npm run build`.

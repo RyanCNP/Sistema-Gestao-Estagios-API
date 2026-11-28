@@ -3,7 +3,11 @@ import {
   SolicitacaoAttributes,
   SolicitacaoCreationAttributes,
 } from "../interfaces/solicitacao.interface";
-import { ModalidadeEstagio, StatusSolicitacao } from "../interfaces/domain.types";
+import {
+  ModalidadeEstagio,
+  SituacaoSeguro,
+  StatusSolicitacao,
+} from "../interfaces/domain.types";
 
 export class Solicitacao
   extends Model<SolicitacaoAttributes, SolicitacaoCreationAttributes>
@@ -16,6 +20,9 @@ export class Solicitacao
   declare public status: StatusSolicitacao;
   declare public criada_em: string;
   declare public enviada_em: string | null;
+  declare public protocolo: string | null;
+  declare public seguro_status: SituacaoSeguro;
+  declare public seguro_responsavel: string | null;
 }
 
 export function initSolicitacaoModel(sequelize: Sequelize): typeof Solicitacao {
@@ -48,6 +55,20 @@ export function initSolicitacaoModel(sequelize: Sequelize): typeof Solicitacao {
         allowNull: false,
       },
       enviada_em: {
+        type: DataTypes.STRING,
+        allowNull: true,
+      },
+      protocolo: {
+        type: DataTypes.STRING,
+        allowNull: true,
+        unique: true,
+      },
+      seguro_status: {
+        type: DataTypes.STRING,
+        allowNull: false,
+        defaultValue: "PENDENTE",
+      },
+      seguro_responsavel: {
         type: DataTypes.STRING,
         allowNull: true,
       },

@@ -6,6 +6,7 @@ import { requireAuthenticatedUser } from "./controller.utils";
 import {
   optionalEnum,
   optionalNullableInteger,
+  optionalString,
   parseIdParam,
   readBody,
   requireAtLeastOneField,
@@ -15,6 +16,7 @@ import {
 } from "./controller.utils";
 import type {
   ModalidadeEstagio,
+  SituacaoSeguro,
   StatusSolicitacao,
 } from "../interfaces/domain.types";
 import type { SolicitacaoAttributes } from "../interfaces/solicitacao.interface";
@@ -22,7 +24,9 @@ import {
   getAllSolicitacoes,
   getSolicitacaoById,
   getSolicitacoesByAlunoId,
+  getSolicitacoesForDirection,
   updateSolicitacao,
+  updateSeguroSolicitacao,
 } from "../services/solicitacao.service";
 import {
   createDraftSolicitacao,
@@ -68,6 +72,14 @@ export const getSolicitacoesByAlunoRoute = async (
   const solicitacoes = await getSolicitacoesByAlunoId(
     parseIdParam(req.params.alunoId)
   );
+  res.status(200).json(solicitacoes.map((solicitacao) => solicitacao.toJSON()));
+};
+
+export const getSolicitacoesDaDirecao = async (
+  _req: Request,
+  res: Response
+) => {
+  const solicitacoes = await getSolicitacoesForDirection();
   res.status(200).json(solicitacoes.map((solicitacao) => solicitacao.toJSON()));
 };
 
@@ -128,7 +140,29 @@ export const updateExistingSolicitacao = async (
 
   const solicitacao = await updateSolicitacao(
     parseIdParam(req.params.id),
-    attributes
+    attributes,
+    requireAuthenticatedUser(req)
+  );
+  res.status(200).json(solicitacao.toJSON());
+};
+
+export const updateSeguroSolicitacaoRoute = async (
+  req: Request,
+  res: Response
+) => {
+  const body = readBody(req.body);
+  const status = requiredEnum(body, "seguro_status", [
+    "PENDENTE",
+    "CONFIRMADO",
+  ]) as SituacaoSeguro;
+  const responsavel = optionalString(body, "seguro_responsavel", 255);
+  const solicitacao = await updateSeguroSolicitacao(
+    parseIdParam(req.params.id),
+    {
+      seguro_status: status,
+      seguro_responsavel: status === "CONFIRMADO" ? responsavel ?? null : null,
+    },
+    requireAuthenticatedUser(req)
   );
   res.status(200).json(solicitacao.toJSON());
 };

@@ -1,5 +1,6 @@
 import { Sequelize } from "sequelize";
 import { initAlunoModel } from "./Aluno.model";
+import { initAuditoriaModel } from "./Auditoria.model";
 import { initAssinaturaSolicitacaoModel } from "./AssinaturaSolicitacao.model";
 import { initAvaliacaoDocumentoModel } from "./AvaliacaoDocumento.model";
 import { initConcedenteModel } from "./Concedente.model";
@@ -16,6 +17,7 @@ import { initUsuarioModel } from "./Usuario.model";
 
 export function initModels(sequelize: Sequelize) {
   const Usuario = initUsuarioModel(sequelize);
+  const Auditoria = initAuditoriaModel(sequelize);
   const AssinaturaSolicitacao = initAssinaturaSolicitacaoModel(sequelize);
   const AvaliacaoDocumento = initAvaliacaoDocumentoModel(sequelize);
   const Curso = initCursoModel(sequelize);
@@ -32,6 +34,8 @@ export function initModels(sequelize: Sequelize) {
 
   Usuario.hasOne(Aluno, { foreignKey: "usuario_id", as: "aluno" });
   Aluno.belongsTo(Usuario, { foreignKey: "usuario_id", as: "usuario" });
+  Usuario.hasMany(Auditoria, { foreignKey: "ator_id", as: "auditorias" });
+  Auditoria.belongsTo(Usuario, { foreignKey: "ator_id", as: "ator" });
 
   Curso.hasMany(Aluno, { foreignKey: "curso_id", as: "alunos" });
   Aluno.belongsTo(Curso, { foreignKey: "curso_id", as: "curso" });
@@ -168,6 +172,7 @@ export function initModels(sequelize: Sequelize) {
 
   return {
     Aluno,
+    Auditoria,
     AssinaturaSolicitacao,
     AvaliacaoDocumento,
     Concedente,

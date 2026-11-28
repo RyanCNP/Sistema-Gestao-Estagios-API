@@ -23,7 +23,7 @@ router.get("/", requireProfiles(...PERFIS_OPERACIONAIS), getDocumentos);
 router.post(
   "/solicitacao/:solicitacaoId",
   requireProfiles("ALUNO"),
-  requireSolicitacaoAccess({ allowStudentEdits: true }),
+  requireSolicitacaoAccess({ allowDocumentUpload: true }),
   uploadPdfDocumento,
   uploadDocumento
 );

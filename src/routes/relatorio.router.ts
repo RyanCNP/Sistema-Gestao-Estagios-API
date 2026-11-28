@@ -1,6 +1,7 @@
 import express from "express";
 import {
   createNewRelatorio,
+  evaluateExistingRelatorio,
   getRelatorio,
   getRelatorios,
   getRelatoriosBySolicitacaoRoute,
@@ -33,13 +34,19 @@ router.get(
 router.post(
   "/",
   requireProfiles("ALUNO"),
-  requireSolicitacaoAccess({ allowStudentEdits: true }),
+  requireSolicitacaoAccess({ allowExecutionTracking: true }),
   createNewRelatorio
+);
+router.post(
+  "/:id/avaliacao",
+  requireProfiles("PROFESSOR"),
+  requireSolicitacaoAccess(),
+  evaluateExistingRelatorio
 );
 router.patch(
   "/:id",
   requireProfiles("ALUNO"),
-  requireSolicitacaoAccess({ allowStudentEdits: true }),
+  requireSolicitacaoAccess({ allowExecutionTracking: true }),
   updateExistingRelatorio
 );
 

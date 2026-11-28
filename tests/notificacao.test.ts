@@ -72,6 +72,14 @@ test("notificações são persistentes, privadas e emitidas apenas ao usuário a
     },
     alunoUsuario.id
   );
+  await models.PlanoAtividade.create({
+    solicitacao_id: solicitacao.id,
+    descricao: "Atividade profissional comprovada",
+    tecnicas: "Desenvolvimento de sistemas",
+    periodo_inicio: "2026-01-01",
+    periodo_fim: "2026-12-31",
+    horas_previstas: 100,
+  });
 
   const appModule = testRequire("../app");
   const app = appModule.default || appModule;

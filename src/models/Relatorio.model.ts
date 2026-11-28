@@ -15,6 +15,11 @@ export class Relatorio
   declare public periodo: string;
   declare public arquivo_id: number | null;
   declare public estado_avaliacao: string;
+  declare public periodo_inicio: string | null;
+  declare public periodo_fim: string | null;
+  declare public justificativa_avaliacao: string | null;
+  declare public avaliado_por: number | null;
+  declare public avaliado_em: string | null;
 }
 
 export function initRelatorioModel(sequelize: Sequelize): typeof Relatorio {
@@ -47,6 +52,11 @@ export function initRelatorioModel(sequelize: Sequelize): typeof Relatorio {
         allowNull: false,
         defaultValue: "PENDENTE",
       },
+      periodo_inicio: { type: DataTypes.STRING, allowNull: true },
+      periodo_fim: { type: DataTypes.STRING, allowNull: true },
+      justificativa_avaliacao: { type: DataTypes.TEXT, allowNull: true },
+      avaliado_por: { type: DataTypes.INTEGER, allowNull: true },
+      avaliado_em: { type: DataTypes.STRING, allowNull: true },
     },
     {
       sequelize,

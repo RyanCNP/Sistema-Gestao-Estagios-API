@@ -107,6 +107,6 @@ export const createNewParecer = async (req: Request, res: Response) => {
     justificativa: requiredString(body, "justificativa"),
     horas_reconhecidas: horasReconhecidas ?? null,
     data: new Date().toISOString(),
-  });
+  }, usuario);
   res.status(201).json(parecer.toJSON());
 };
