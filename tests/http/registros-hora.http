@@ -1,0 +1,38 @@
+@baseUrl = http://localhost:3000
+@token = COLE_SEU_TOKEN_AQUI
+@registroId = 1
+@solicitacaoId = 1
+
+### Listar registros de hora (perfil operacional)
+GET {{baseUrl}}/registros-hora
+Authorization: Bearer {{token}}
+
+### Listar registros de uma solicitação
+GET {{baseUrl}}/registros-hora/solicitacao/{{solicitacaoId}}
+Authorization: Bearer {{token}}
+
+### Consultar registro por ID
+GET {{baseUrl}}/registros-hora/{{registroId}}
+Authorization: Bearer {{token}}
+
+### Criar registro de hora (Aluno)
+POST {{baseUrl}}/registros-hora
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "solicitacao_id": {{solicitacaoId}},
+  "data": "2026-03-02",
+  "horas": 6,
+  "descricao": "Implementação de funcionalidade."
+}
+
+### Atualizar registro de hora (Aluno)
+PATCH {{baseUrl}}/registros-hora/{{registroId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "horas": 7,
+  "descricao": "Implementação e testes de funcionalidade."
+}

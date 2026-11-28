@@ -1,0 +1,39 @@
+@baseUrl = http://localhost:3000
+@token = COLE_SEU_TOKEN_AQUI
+@planoId = 1
+@solicitacaoId = 1
+
+### Listar planos de atividade (perfil operacional)
+GET {{baseUrl}}/planos-atividade
+Authorization: Bearer {{token}}
+
+### Consultar plano pela solicitação
+GET {{baseUrl}}/planos-atividade/solicitacao/{{solicitacaoId}}
+Authorization: Bearer {{token}}
+
+### Consultar plano por ID
+GET {{baseUrl}}/planos-atividade/{{planoId}}
+Authorization: Bearer {{token}}
+
+### Criar plano de atividade (Aluno)
+POST {{baseUrl}}/planos-atividade
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "solicitacao_id": {{solicitacaoId}},
+  "descricao": "Desenvolvimento e manutenção de sistemas.",
+  "tecnicas": "Análise, implementação e testes de software.",
+  "periodo_inicio": "2026-03-01",
+  "periodo_fim": "2026-12-31",
+  "horas_previstas": 240
+}
+
+### Atualizar plano de atividade (Aluno)
+PATCH {{baseUrl}}/planos-atividade/{{planoId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "descricao": "Desenvolvimento, manutenção e testes de sistemas."
+}

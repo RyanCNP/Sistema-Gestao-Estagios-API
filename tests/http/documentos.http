@@ -1,0 +1,16 @@
+@baseUrl = http://localhost:3000
+@token = COLE_SEU_TOKEN_AQUI
+@documentoId = 1
+@solicitacaoId = 1
+
+### Listar documentos (perfil operacional)
+GET {{baseUrl}}/documentos
+Authorization: Bearer {{token}}
+
+### Listar documentos de uma solicitação
+GET {{baseUrl}}/documentos/solicitacao/{{solicitacaoId}}
+Authorization: Bearer {{token}}
+
+### Consultar documento por ID
+GET {{baseUrl}}/documentos/{{documentoId}}
+Authorization: Bearer {{token}}

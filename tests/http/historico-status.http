@@ -1,0 +1,16 @@
+@baseUrl = http://localhost:3000
+@token = COLE_SEU_TOKEN_AQUI
+@historicoId = 1
+@solicitacaoId = 1
+
+### Listar histórico de status (perfil operacional)
+GET {{baseUrl}}/historico-status
+Authorization: Bearer {{token}}
+
+### Listar histórico de uma solicitação
+GET {{baseUrl}}/historico-status/solicitacao/{{solicitacaoId}}
+Authorization: Bearer {{token}}
+
+### Consultar registro do histórico por ID
+GET {{baseUrl}}/historico-status/{{historicoId}}
+Authorization: Bearer {{token}}
