@@ -27,7 +27,7 @@
     "seed:undo:all": "npx sequelize-cli db:seed:undo:all",
     "build": "tsc",
     "start:dist": "node dist/app.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --import tsx --test tests/workflow.test.ts"
   },
   "devDependencies": {
     "@types/better-sqlite3": "^9.6.0",
@@ -51,5 +51,11 @@
     "migrate": "^1.8.0",
     "sequelize": "^6.37.8",
     "sqlite3": "^6.0.1"
+  },
+  "allowScripts": {
+    "better-sqlite3@13.2.0": true,
+    "es5-ext@0.10.64": true,
+    "esbuild@0.28.2": true,
+    "sqlite3@6.0.1": true
   }
 }

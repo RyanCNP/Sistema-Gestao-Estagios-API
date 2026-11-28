@@ -40,8 +40,28 @@ As rotas de recursos exigem autenticação e autorização pelo perfil associado
 | Direção | Consulta somente dossiês nos estados `AGUARDANDO_ASSINATURA` e `FORMALIZADO`. |
 | Administrador técnico | Gerencia usuários e cursos/concedentes, sem acesso para criar pareceres ou consultar dados acadêmicos. |
 
-O acesso a documentos, pareceres, relatórios, planos, horas e histórico segue a solicitação correspondente; alunos só acessam dados dos próprios processos. A API ainda não oferece endpoints para transicionar estados, registrar assinatura simulada ou fazer upload de documentos. O histórico e os documentos são somente leitura nesta versão.
+O acesso a documentos, pareceres, relatórios, planos, horas, assinaturas simuladas e histórico segue a solicitação correspondente; alunos só acessam dados dos próprios processos. As transições permitidas são executadas pelo backend e cada uma grava autor, origem, destino, motivo e data no histórico.
+
+## Workflow inicial
+
+`POST /solicitacoes` cria somente um rascunho e registra essa criação no histórico. Para avançar, use `POST /solicitacoes/:id/transicoes` com `status_novo` e `motivo`. O backend valida o perfil, o estado atual e a etapa permitida:
+
+| Etapa | Transição permitida |
+| --- | --- |
+| Aluno | `RASCUNHO → ENVIADO`; estágio regular exige matrícula regular e nenhuma outra solicitação regular aberta. Após correção, o processo retorna à etapa que a solicitou. |
+| Secretaria | `ENVIADO → EM_CONFERENCIA`; `EM_CONFERENCIA → AGUARDANDO_CORRECAO` ou `EM_ANALISE_PROFESSOR`; `FORMALIZADO → EM_EXECUCAO`. Para encaminhar estágio regular, exige registros de TCE e PAE. |
+| Professor | `EM_ANALISE_PROFESSOR → EM_ANALISE_COORDENACAO`, `AGUARDANDO_CORRECAO` ou `INDEFERIDO`, conforme o parecer registrado nessa etapa. |
+| Coordenação | `EM_ANALISE_COORDENACAO → AGUARDANDO_ASSINATURA`, `CONCLUIDO`, `PARCIAL`, `AGUARDANDO_CORRECAO` ou `INDEFERIDO`, conforme modalidade e parecer. Deferimento parcial exige `horas_reconhecidas` e justificativa. |
+| Direção | `AGUARDANDO_ASSINATURA → FORMALIZADO`, somente após parecer favorável do Professor e decisão da Coordenação. O backend grava ciência simulada; não é assinatura oficial. |
+
+Pareceres só podem ser registrados pelo Professor ou pela Coordenação na própria etapa. O campo `etapa` é definido pelo backend; decisões parciais exigem horas reconhecidas. A Direção consulta os registros em `GET /assinaturas-solicitacao/solicitacao/:id`.
+
+O encaminhamento da Secretaria verifica a existência dos registros de TCE e PAE, mas a API ainda não oferece upload nem valida a autenticidade/assinaturas dos arquivos. Até essa implementação, esses registros só podem existir por dados já inseridos no banco (por exemplo, dados demonstrativos); não se deve tratar a verificação como assinatura oficial.
+
+Esta etapa cobre o fluxo até a formalização e o início da execução. A transição de relatórios para avaliação final, o encerramento documental pela Secretaria e a auditoria das alterações administrativas ainda precisam ser implementados.
+
+Para validar as regras do workflow localmente, execute `node --import tsx --test tests/workflow.test.ts` e `npm run build`.
 
 A gestão de contas é restrita ao perfil `ADMIN` em `GET/POST /usuarios`, `GET/PATCH /usuarios/:id`; os demais perfis acessam apenas `GET /usuarios/me`.
 
-HTTPS não é requisito funcional do MVP descrito no PDF. A API fica preparada para TLS direto usando `TLS_CERT_PATH`/`TLS_KEY_PATH` ou para TLS terminado em um proxy confiável com `TLS_TERMINATED_BY_PROXY=true`; em desenvolvimento, essas variáveis podem ficar vazias. Como proteção, quando `NODE_ENV=production`, a aplicação exige TLS direto ou a configuração do proxy. Use sempre um `JWT_SECRET` forte e exclusivo.
+HTTPS não é requisito funcional do MVP. A API fica preparada para TLS direto usando `TLS_CERT_PATH`/`TLS_KEY_PATH` ou para TLS terminado em um proxy confiável com `TLS_TERMINATED_BY_PROXY=true`; em desenvolvimento, essas variáveis podem ficar vazias. Como proteção, quando `NODE_ENV=production`, a aplicação exige TLS direto ou a configuração do proxy. Use sempre um `JWT_SECRET` forte e exclusivo.
