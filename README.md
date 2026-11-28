@@ -15,6 +15,14 @@ API RESTful para Gestão de Estágios Supervisionados - Projeto de Equivalência
 4. Crie o banco e carregue os dados demonstrativos com `npm run migrate` e `npm run seed`.
 5. Inicie a API com `npm run dev`.
 
+Para habilitar notificações por e-mail, configure `SMTP_HOST`, `SMTP_PORT`,
+`SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD` e `SMTP_FROM` no `.env`.
+`SMTP_USER` e `SMTP_PASSWORD` podem ficar vazios quando o servidor SMTP não
+exigir autenticação. Sem `SMTP_HOST` e `SMTP_FROM`, as notificações permanecem
+disponíveis no sistema e o envio de e-mail fica desativado. Configure
+`WEB_ORIGINS` com as origens da aplicação web, separadas por vírgula, para
+autorizar a conexão Socket.IO.
+
 O login é feito em `POST /auth/login` com `email` e `password`. Use o token retornado como `Authorization: Bearer <token>` nas demais rotas. Para usuários com perfil `ALUNO`, a resposta inclui `usuario.aluno_id`, obtido pela associação ao usuário autenticado. Esse campo também é retornado em `GET /usuarios/me`. Ao criar uma solicitação, envie `modalidade` e `concedente_id`; a API identifica o aluno pelo token e não usa eventual `aluno_id` enviado pelo cliente. As senhas novas são armazenadas com bcrypt; hashes scrypt existentes são verificados e atualizados para bcrypt após um login válido.
 
 ## Testando requisições HTTP no VS Code
@@ -57,6 +65,15 @@ O acesso a documentos, pareceres, relatórios, planos, horas, assinaturas simula
 Pareceres só podem ser registrados pelo Professor ou pela Coordenação na própria etapa. O campo `etapa` é definido pelo backend; decisões parciais exigem horas reconhecidas. A Direção consulta os registros em `GET /assinaturas-solicitacao/solicitacao/:id`.
 
 O encaminhamento da Secretaria verifica a existência dos registros de TCE e PAE, mas a API ainda não oferece upload nem valida a autenticidade/assinaturas dos arquivos. Até essa implementação, esses registros só podem existir por dados já inseridos no banco (por exemplo, dados demonstrativos); não se deve tratar a verificação como assinatura oficial.
+
+As transições do workflow gravam notificações persistentes para o aluno e para
+os perfis da próxima etapa. `GET /notificacoes` lista as notificações do usuário
+autenticado e `PATCH /notificacoes/:id/lida` marca uma notificação própria como
+lida. Socket.IO envia atualizações ao usuário autenticado em tempo real; o token
+é validado no handshake e a conexão termina quando ele expira. O envio de e-mail
+ocorre fora da transação do workflow; falhas ficam registradas na notificação e
+nunca desfazem uma transição já confirmada. Execute `npm run migrate` para criar
+a tabela persistente de notificações.
 
 Esta etapa cobre o fluxo até a formalização e o início da execução. A transição de relatórios para avaliação final, o encerramento documental pela Secretaria e a auditoria das alterações administrativas ainda precisam ser implementados.
 

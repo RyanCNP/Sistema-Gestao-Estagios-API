@@ -13,6 +13,8 @@ test("workflow exige as etapas acadêmicas e registra a formalização simulada"
   const testDirectory = mkdtempSync(path.join(tmpdir(), "estagios-workflow-"));
   process.env.DATABASE_PATH = path.join(testDirectory, "workflow.sqlite");
   process.env.JWT_SECRET = "workflow-test-secret-that-is-long-enough-123456";
+  process.env.SMTP_HOST = "";
+  process.env.SMTP_FROM = "";
 
   const { sequelize } = testRequire("../src/database");
   const { initModels } = testRequire("../src/models");

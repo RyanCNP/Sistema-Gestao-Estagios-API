@@ -16,12 +16,15 @@ import cursoRouter from "./src/routes/curso.router";
 import concedenteRouter from "./src/routes/concedente.router";
 import documentoRouter from "./src/routes/documento.router";
 import historicoStatusRouter from "./src/routes/historico-status.router";
+import notificacaoRouter from "./src/routes/notificacao.router";
 import parecerRouter from "./src/routes/parecer.router";
 import planoAtividadeRouter from "./src/routes/plano-atividade.router";
 import registroHoraRouter from "./src/routes/registro-hora.router";
 import relatorioRouter from "./src/routes/relatorio.router";
 import solicitacaoRouter from "./src/routes/solicitacao.router";
 import usuarioRouter from "./src/routes/usuario.router";
+import { initializeNotificationSocket } from "./src/sockets/notificacao.socket";
+import { schedulePendingNotificationEmails } from "./src/services/notificacao-email.service";
 
 const app = express();
 
@@ -35,6 +38,7 @@ app.use("/assinaturas-solicitacao", assinaturaSolicitacaoRouter);
 app.use("/concedentes", concedenteRouter);
 app.use("/documentos", documentoRouter);
 app.use("/historico-status", historicoStatusRouter);
+app.use("/notificacoes", notificacaoRouter);
 app.use("/pareceres", parecerRouter);
 app.use("/planos-atividade", planoAtividadeRouter);
 app.use("/registros-hora", registroHoraRouter);
@@ -80,6 +84,9 @@ export const startServer = async () => {
     }
     server = http.createServer(app);
   }
+
+  initializeNotificationSocket(server);
+  await schedulePendingNotificationEmails();
 
   server.listen(PORT, () => {
     console.log(`Servidor rodando na porta ${PORT}`);

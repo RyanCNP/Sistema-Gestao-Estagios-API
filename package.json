@@ -27,7 +27,7 @@
     "seed:undo:all": "npx sequelize-cli db:seed:undo:all",
     "build": "tsc",
     "start:dist": "node dist/app.js",
-    "test": "node --import tsx --test tests/workflow.test.ts"
+    "test": "node --import tsx --test tests/workflow.test.ts tests/notificacao.test.ts"
   },
   "devDependencies": {
     "@types/better-sqlite3": "^9.6.0",
@@ -35,8 +35,10 @@
     "@types/express": "^5.0.6",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^26.6.6",
+    "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.23.1",
     "sequelize-cli": "^6.6.2",
+    "socket.io-client": "^4.8.4",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   },
@@ -49,7 +51,9 @@
     "express-cors": "^0.0.3",
     "jsonwebtoken": "^9.0.2",
     "migrate": "^1.8.0",
+    "nodemailer": "^10.6.1",
     "sequelize": "^6.37.8",
+    "socket.io": "^4.8.4",
     "sqlite3": "^6.0.1"
   },
   "allowScripts": {

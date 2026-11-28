@@ -13,6 +13,10 @@ import { Documento } from "../models/Documento.model";
 import { HistoricoStatus } from "../models/HistoricoStatus.model";
 import { Parecer } from "../models/Parecer.model";
 import { Solicitacao } from "../models/Solicitacao.model";
+import {
+  createWorkflowNotifications,
+  publishWorkflowNotification,
+} from "./notificacao.service";
 
 type WorkflowUser = {
   id: number;
@@ -376,8 +380,15 @@ export async function transitionSolicitacao(
       );
     }
 
+    const notifications = await createWorkflowNotifications(
+      updatedSolicitacao,
+      target,
+      transaction
+    );
+
     await transaction.commit();
     committed = true;
+    notifications.forEach(publishWorkflowNotification);
     return { solicitacao: updatedSolicitacao, assinatura };
   } catch (error) {
     if (!committed) {
