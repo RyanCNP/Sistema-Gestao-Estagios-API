@@ -2,6 +2,9 @@ import { ApiError } from "../errors/ApiError.error";
 import { HttpCode } from "../enums/HttpCode.enum";
 import { ParecerCreationAttributes } from "../interfaces/parecer.interface";
 import { Parecer } from "../models/Parecer.model";
+import { sequelize } from "../database";
+import type { PerfilUsuario } from "../interfaces/domain.types";
+import { registrarAuditoria } from "./auditoria.service";
 
 export const getAllPareceres = async () => {
   const pareceres = await Parecer.findAll();
@@ -30,8 +33,30 @@ export const getPareceresBySolicitacaoId = async (solicitacao_id: number) => {
   return pareceres;
 };
 
-export const createParecer = async (attributes: ParecerCreationAttributes) =>
-  Parecer.create(attributes);
+export const createParecer = async (
+  attributes: ParecerCreationAttributes,
+  actor: { id: number; perfil: PerfilUsuario }
+) =>
+  sequelize.transaction(async (transaction) => {
+    const parecer = await Parecer.create(attributes, { transaction });
+    await registrarAuditoria(
+      {
+        actor,
+        action: "CRIAR",
+        entity: "PARECER",
+        entityId: parecer.id,
+        after: {
+          solicitacao_id: parecer.solicitacao_id,
+          etapa: parecer.etapa,
+          resultado: parecer.resultado,
+          horas_reconhecidas: parecer.horas_reconhecidas,
+        },
+        reason: parecer.justificativa,
+      },
+      transaction
+    );
+    return parecer;
+  });
 
 export const deleteParecer = async (id: number) => {
   const parecer = await getParecerById(id);

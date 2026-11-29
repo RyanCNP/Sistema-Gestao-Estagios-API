@@ -2,6 +2,7 @@ import jwt from "jsonwebtoken";
 import { ApiError } from "../errors/ApiError.error";
 import { HttpCode } from "../enums/HttpCode.enum";
 import { Usuario } from "../models/Usuario.model";
+import { Aluno } from "../models/Aluno.model";
 import { getJwtSecret } from "../utils/jwt-secret";
 import { hashPassword, verifyPassword } from "../utils/password";
 import { JWT_AUDIENCE, JWT_ISSUER } from "../utils/jwt-constants";
@@ -34,6 +35,11 @@ export const authenticateUser = async (email: string, password: string) => {
     expiresIn: "1h",
   });
 
+  const aluno =
+    usuario.perfil === "ALUNO"
+      ? await Aluno.findOne({ where: { usuario_id: usuario.id } })
+      : null;
+
   return {
     token,
     usuario: {
@@ -42,6 +48,7 @@ export const authenticateUser = async (email: string, password: string) => {
       email: usuario.email,
       perfil: usuario.perfil,
       ativo: usuario.ativo,
+      ...(aluno ? { aluno_id: aluno.id } : {}),
     },
   };
 };

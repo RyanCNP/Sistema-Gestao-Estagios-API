@@ -123,7 +123,11 @@ const getSolicitacaoIdFromRequest = async (
 };
 
 export const requireSolicitacaoAccess = (
-  options: { allowStudentEdits?: boolean } = {}
+  options: {
+    allowStudentEdits?: boolean;
+    allowExecutionTracking?: boolean;
+    allowDocumentUpload?: boolean;
+  } = {}
 ): RequestHandler => async (req, _res, next) => {
   const user = requireAuthenticatedUser(req);
   const solicitacaoId = await getSolicitacaoIdFromRequest(req);
@@ -148,6 +152,26 @@ export const requireSolicitacaoAccess = (
     ) {
       throw new ApiError(
         "A solicitação não está disponível para edição pelo aluno",
+        HttpCode.Conflict
+      );
+    }
+    if (
+      options.allowExecutionTracking &&
+      !["EM_EXECUCAO", "AGUARDANDO_CORRECAO"].includes(solicitacao.status)
+    ) {
+      throw new ApiError(
+        "O acompanhamento só está disponível durante a execução do estágio.",
+        HttpCode.Conflict
+      );
+    }
+    if (
+      options.allowDocumentUpload &&
+      !["RASCUNHO", "AGUARDANDO_CORRECAO", "EM_EXECUCAO"].includes(
+        solicitacao.status
+      )
+    ) {
+      throw new ApiError(
+        "O envio de documentos não está disponível nesta etapa.",
         HttpCode.Conflict
       );
     }

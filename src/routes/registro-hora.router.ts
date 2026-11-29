@@ -33,7 +33,7 @@ router.get(
 router.post(
   "/",
   requireProfiles("ALUNO"),
-  requireSolicitacaoAccess({ allowStudentEdits: true }),
+  requireSolicitacaoAccess({ allowExecutionTracking: true }),
   createNewRegistroHora
 );
 router.patch(

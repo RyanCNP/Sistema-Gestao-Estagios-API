@@ -7,6 +7,7 @@ export type PerfilUsuario =
   | "ADMIN";
 
 export type SituacaoMatricula = "REGULAR" | "IRREGULAR";
+export type SituacaoSeguro = "PENDENTE" | "CONFIRMADO";
 
 export type ModalidadeEstagio =
   | "ESTAGIO_REGULAR"
@@ -19,6 +20,8 @@ export type StatusSolicitacao =
   | "EM_CONFERENCIA"
   | "AGUARDANDO_CORRECAO"
   | "EM_ANALISE_ACADEMICA"
+  | "EM_ANALISE_PROFESSOR"
+  | "EM_ANALISE_COORDENACAO"
   | "AGUARDANDO_ASSINATURA"
   | "FORMALIZADO"
   | "EM_EXECUCAO"
@@ -33,6 +36,9 @@ export type TipoDocumento =
   | "PAE"
   | "COMPROVANTE_VINCULO"
   | "RELATORIO_ORIENTADOR"
+  | "COMPROVANTE_SEGURO"
+  | "RELATORIO_PARCIAL"
+  | "RELATORIO_FINAL"
   | "OUTRO";
 
 export type TipoRelatorio = "PARCIAL" | "FINAL" | "PERIODICO";

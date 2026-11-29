@@ -15,7 +15,7 @@ Authorization: Bearer {{token}}
 GET {{baseUrl}}/pareceres/{{parecerId}}
 Authorization: Bearer {{token}}
 
-### Criar parecer (Professor ou Coordenação)
+### Criar parecer do Professor (solicitação em EM_ANALISE_PROFESSOR)
 POST {{baseUrl}}/pareceres
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -24,4 +24,16 @@ Content-Type: application/json
   "solicitacao_id": {{solicitacaoId}},
   "resultado": "APROVADO",
   "justificativa": "A solicitação atende aos requisitos."
+}
+
+### Criar parecer parcial da Coordenação (solicitação em EM_ANALISE_COORDENACAO)
+POST {{baseUrl}}/pareceres
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "solicitacao_id": {{solicitacaoId}},
+  "resultado": "DEFERIDO_PARCIALMENTE",
+  "horas_reconhecidas": 120,
+  "justificativa": "Horas reconhecidas após validação curricular."
 }

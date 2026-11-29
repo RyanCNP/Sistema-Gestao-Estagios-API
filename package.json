@@ -27,29 +27,41 @@
     "seed:undo:all": "npx sequelize-cli db:seed:undo:all",
     "build": "tsc",
     "start:dist": "node dist/app.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --import tsx --test tests/workflow.test.ts tests/notificacao.test.ts tests/documentos.test.ts tests/relatorios.test.ts"
   },
   "devDependencies": {
     "@types/better-sqlite3": "^9.6.0",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/jsonwebtoken": "^9.0.10",
+    "@types/multer": "^2.3.0",
     "@types/node": "^26.6.6",
+    "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.23.1",
-    "sequelize-cli": "^6.6.3",
+    "sequelize-cli": "^6.6.2",
+    "socket.io-client": "^4.8.4",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   },
   "dependencies": {
-    "better-sqlite3": "^13.2.0",
     "bcryptjs": "^3.0.2",
+    "better-sqlite3": "^13.2.0",
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
     "express-cors": "^0.0.3",
     "jsonwebtoken": "^9.0.2",
     "migrate": "^1.8.0",
+    "multer": "^2.5.0",
+    "nodemailer": "^10.6.1",
     "sequelize": "^6.37.8",
+    "socket.io": "^4.8.4",
     "sqlite3": "^6.0.1"
+  },
+  "allowScripts": {
+    "better-sqlite3@13.2.0": true,
+    "es5-ext@0.10.64": true,
+    "esbuild@0.28.2": true,
+    "sqlite3@6.0.1": true
   }
 }

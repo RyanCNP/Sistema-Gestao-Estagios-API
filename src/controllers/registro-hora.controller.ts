@@ -4,6 +4,7 @@ import {
   optionalString,
   parseIdParam,
   readBody,
+  requireAuthenticatedUser,
   requireAtLeastOneField,
   requiredInteger,
   requiredString,
@@ -48,7 +49,7 @@ export const createNewRegistroHora = async (
     horas: requiredInteger(body, "horas", 1),
     descricao: requiredString(body, "descricao"),
     validado: false,
-  });
+  }, requireAuthenticatedUser(req));
   res.status(201).json(registro.toJSON());
 };
 
@@ -70,7 +71,8 @@ export const updateExistingRegistroHora = async (
 
   const registro = await updateRegistroHora(
     parseIdParam(req.params.id),
-    attributes
+    attributes,
+    requireAuthenticatedUser(req)
   );
   res.status(200).json(registro.toJSON());
 };

@@ -1,9 +1,13 @@
 import { Sequelize } from "sequelize";
 import { initAlunoModel } from "./Aluno.model";
+import { initAuditoriaModel } from "./Auditoria.model";
+import { initAssinaturaSolicitacaoModel } from "./AssinaturaSolicitacao.model";
+import { initAvaliacaoDocumentoModel } from "./AvaliacaoDocumento.model";
 import { initConcedenteModel } from "./Concedente.model";
 import { initCursoModel } from "./Curso.model";
 import { initDocumentoModel } from "./Documento.model";
 import { initHistoricoStatusModel } from "./HistoricoStatus.model";
+import { initNotificacaoModel } from "./Notificacao.model";
 import { initParecerModel } from "./Parecer.model";
 import { initPlanoAtividadeModel } from "./PlanoAtividade.model";
 import { initRegistroHoraModel } from "./RegistroHora.model";
@@ -13,6 +17,9 @@ import { initUsuarioModel } from "./Usuario.model";
 
 export function initModels(sequelize: Sequelize) {
   const Usuario = initUsuarioModel(sequelize);
+  const Auditoria = initAuditoriaModel(sequelize);
+  const AssinaturaSolicitacao = initAssinaturaSolicitacaoModel(sequelize);
+  const AvaliacaoDocumento = initAvaliacaoDocumentoModel(sequelize);
   const Curso = initCursoModel(sequelize);
   const Concedente = initConcedenteModel(sequelize);
   const Aluno = initAlunoModel(sequelize);
@@ -22,10 +29,13 @@ export function initModels(sequelize: Sequelize) {
   const Parecer = initParecerModel(sequelize);
   const RegistroHora = initRegistroHoraModel(sequelize);
   const HistoricoStatus = initHistoricoStatusModel(sequelize);
+  const Notificacao = initNotificacaoModel(sequelize);
   const Relatorio = initRelatorioModel(sequelize);
 
   Usuario.hasOne(Aluno, { foreignKey: "usuario_id", as: "aluno" });
   Aluno.belongsTo(Usuario, { foreignKey: "usuario_id", as: "usuario" });
+  Usuario.hasMany(Auditoria, { foreignKey: "ator_id", as: "auditorias" });
+  Auditoria.belongsTo(Usuario, { foreignKey: "ator_id", as: "ator" });
 
   Curso.hasMany(Aluno, { foreignKey: "curso_id", as: "alunos" });
   Aluno.belongsTo(Curso, { foreignKey: "curso_id", as: "curso" });
@@ -67,6 +77,22 @@ export function initModels(sequelize: Sequelize) {
     foreignKey: "enviado_por",
     as: "remetente",
   });
+  Documento.hasMany(AvaliacaoDocumento, {
+    foreignKey: "documento_id",
+    as: "avaliacoes",
+  });
+  AvaliacaoDocumento.belongsTo(Documento, {
+    foreignKey: "documento_id",
+    as: "documento",
+  });
+  Usuario.hasMany(AvaliacaoDocumento, {
+    foreignKey: "avaliador_id",
+    as: "avaliacoes_documentos",
+  });
+  AvaliacaoDocumento.belongsTo(Usuario, {
+    foreignKey: "avaliador_id",
+    as: "avaliador",
+  });
 
   Solicitacao.hasMany(Parecer, { foreignKey: "solicitacao_id", as: "pareceres" });
   Parecer.belongsTo(Solicitacao, {
@@ -102,6 +128,34 @@ export function initModels(sequelize: Sequelize) {
   });
   HistoricoStatus.belongsTo(Usuario, { foreignKey: "autor_id", as: "autor" });
 
+  Usuario.hasMany(Notificacao, { foreignKey: "usuario_id", as: "notificacoes" });
+  Notificacao.belongsTo(Usuario, { foreignKey: "usuario_id", as: "usuario" });
+  Solicitacao.hasMany(Notificacao, {
+    foreignKey: "solicitacao_id",
+    as: "notificacoes",
+  });
+  Notificacao.belongsTo(Solicitacao, {
+    foreignKey: "solicitacao_id",
+    as: "solicitacao",
+  });
+
+  Solicitacao.hasOne(AssinaturaSolicitacao, {
+    foreignKey: "solicitacao_id",
+    as: "assinatura_direcao",
+  });
+  AssinaturaSolicitacao.belongsTo(Solicitacao, {
+    foreignKey: "solicitacao_id",
+    as: "solicitacao",
+  });
+  Usuario.hasMany(AssinaturaSolicitacao, {
+    foreignKey: "usuario_id",
+    as: "assinaturas_registradas",
+  });
+  AssinaturaSolicitacao.belongsTo(Usuario, {
+    foreignKey: "usuario_id",
+    as: "assinante",
+  });
+
   Solicitacao.hasMany(Relatorio, {
     foreignKey: "solicitacao_id",
     as: "relatorios",
@@ -118,10 +172,14 @@ export function initModels(sequelize: Sequelize) {
 
   return {
     Aluno,
+    Auditoria,
+    AssinaturaSolicitacao,
+    AvaliacaoDocumento,
     Concedente,
     Curso,
     Documento,
     HistoricoStatus,
+    Notificacao,
     Parecer,
     PlanoAtividade,
     RegistroHora,

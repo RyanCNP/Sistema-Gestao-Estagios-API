@@ -1,0 +1,7 @@
+@baseUrl = http://localhost:3000
+@token = COLE_SEU_TOKEN_AQUI
+@solicitacaoId = 1
+
+### Consultar registro de ciência simulada da Direção
+GET {{baseUrl}}/assinaturas-solicitacao/solicitacao/{{solicitacaoId}}
+Authorization: Bearer {{token}}

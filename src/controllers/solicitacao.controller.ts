@@ -6,27 +6,54 @@ import { requireAuthenticatedUser } from "./controller.utils";
 import {
   optionalEnum,
   optionalNullableInteger,
+  optionalString,
   parseIdParam,
   readBody,
   requireAtLeastOneField,
   requiredEnum,
-  requiredInteger,
   requiredNullableInteger,
+  requiredString,
 } from "./controller.utils";
-import type { ModalidadeEstagio } from "../interfaces/domain.types";
+import type {
+  ModalidadeEstagio,
+  SituacaoSeguro,
+  StatusSolicitacao,
+} from "../interfaces/domain.types";
 import type { SolicitacaoAttributes } from "../interfaces/solicitacao.interface";
 import {
-  createSolicitacao,
   getAllSolicitacoes,
   getSolicitacaoById,
   getSolicitacoesByAlunoId,
+  getSolicitacoesForDirection,
   updateSolicitacao,
+  updateSeguroSolicitacao,
 } from "../services/solicitacao.service";
+import {
+  createDraftSolicitacao,
+  transitionSolicitacao,
+} from "../services/workflow.service";
 
 const modalidades: readonly ModalidadeEstagio[] = [
   "ESTAGIO_REGULAR",
   "EQUIVALENCIA",
   "EQUIPARACAO",
+];
+const statusSolicitacao: readonly StatusSolicitacao[] = [
+  "RASCUNHO",
+  "ENVIADO",
+  "EM_CONFERENCIA",
+  "AGUARDANDO_CORRECAO",
+  "EM_ANALISE_ACADEMICA",
+  "EM_ANALISE_PROFESSOR",
+  "EM_ANALISE_COORDENACAO",
+  "AGUARDANDO_ASSINATURA",
+  "FORMALIZADO",
+  "EM_EXECUCAO",
+  "EM_AVALIACAO_FINAL",
+  "CONCLUIDO",
+  "PARCIAL",
+  "INDEFERIDO",
+  "CANCELADO",
 ];
 export const getSolicitacoes = async (_req: Request, res: Response) => {
   const solicitacoes = await getAllSolicitacoes();
@@ -48,6 +75,14 @@ export const getSolicitacoesByAlunoRoute = async (
   res.status(200).json(solicitacoes.map((solicitacao) => solicitacao.toJSON()));
 };
 
+export const getSolicitacoesDaDirecao = async (
+  _req: Request,
+  res: Response
+) => {
+  const solicitacoes = await getSolicitacoesForDirection();
+  res.status(200).json(solicitacoes.map((solicitacao) => solicitacao.toJSON()));
+};
+
 export const createNewSolicitacao = async (req: Request, res: Response) => {
   const body = readBody(req.body);
   const usuario = requireAuthenticatedUser(req);
@@ -59,29 +94,33 @@ export const createNewSolicitacao = async (req: Request, res: Response) => {
     );
   }
 
-  const alunoId = requiredInteger(body, "aluno_id");
-  if (alunoId !== aluno.id) {
-    throw new ApiError(
-      "Só é possível criar solicitações próprias",
-      HttpCode.Forbidden
-    );
-  }
-  if (aluno.situacao_matricula === "IRREGULAR") {
-    throw new ApiError(
-      "Regularize a matrícula antes de solicitar estágio",
-      HttpCode.Forbidden
-    );
-  }
-
-  const solicitacao = await createSolicitacao({
+  const solicitacao = await createDraftSolicitacao({
     aluno_id: aluno.id,
     modalidade: requiredEnum(body, "modalidade", modalidades),
     status: "RASCUNHO",
     criada_em: new Date().toISOString(),
     enviada_em: null,
     concedente_id: requiredNullableInteger(body, "concedente_id"),
-  });
+  }, usuario.id);
   res.status(201).json(solicitacao.toJSON());
+};
+
+export const transitionExistingSolicitacao = async (
+  req: Request,
+  res: Response
+) => {
+  const body = readBody(req.body);
+  const usuario = requireAuthenticatedUser(req);
+  const result = await transitionSolicitacao(
+    parseIdParam(req.params.id),
+    usuario,
+    requiredEnum(body, "status_novo", statusSolicitacao),
+    requiredString(body, "motivo")
+  );
+  res.status(200).json({
+    solicitacao: result.solicitacao.toJSON(),
+    assinatura: result.assinatura?.toJSON() ?? null,
+  });
 };
 
 export const updateExistingSolicitacao = async (
@@ -101,7 +140,29 @@ export const updateExistingSolicitacao = async (
 
   const solicitacao = await updateSolicitacao(
     parseIdParam(req.params.id),
-    attributes
+    attributes,
+    requireAuthenticatedUser(req)
+  );
+  res.status(200).json(solicitacao.toJSON());
+};
+
+export const updateSeguroSolicitacaoRoute = async (
+  req: Request,
+  res: Response
+) => {
+  const body = readBody(req.body);
+  const status = requiredEnum(body, "seguro_status", [
+    "PENDENTE",
+    "CONFIRMADO",
+  ]) as SituacaoSeguro;
+  const responsavel = optionalString(body, "seguro_responsavel", 255);
+  const solicitacao = await updateSeguroSolicitacao(
+    parseIdParam(req.params.id),
+    {
+      seguro_status: status,
+      seguro_responsavel: status === "CONFIRMADO" ? responsavel ?? null : null,
+    },
+    requireAuthenticatedUser(req)
   );
   res.status(200).json(solicitacao.toJSON());
 };

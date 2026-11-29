@@ -7,6 +7,7 @@ import {
   readBody,
   requireAtLeastOneField,
   requiredString,
+  requireAuthenticatedUser,
 } from "./controller.utils";
 import type { ConcedenteAttributes } from "../interfaces/concedente.interface";
 import {
@@ -48,7 +49,7 @@ export const createNewConcedente = async (req: Request, res: Response) => {
     situacao_convenio_declarada:
       optionalString(body, "situacao_convenio_declarada", 100) ??
       "NAO_INFORMADO",
-  });
+  }, requireAuthenticatedUser(req));
   res.status(201).json(concedente.toJSON());
 };
 
@@ -71,7 +72,8 @@ export const updateExistingConcedente = async (
 
   const concedente = await updateConcedente(
     parseIdParam(req.params.id),
-    attributes
+    attributes,
+    requireAuthenticatedUser(req)
   );
   res.status(200).json(concedente.toJSON());
 };
