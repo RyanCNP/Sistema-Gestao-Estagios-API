@@ -1,6 +1,5 @@
 @baseUrl = http://localhost:3000
-@pdfPath = C:\CAMINHO\PARA\SEU\PDF-DE-TESTE.pdf
-@direcaoEmail = direcao.avaliacao.{{$guid}}@example.com
+@direcaoEmail = direcao.avaliacao@example.com
 @direcaoPassword = SenhaDirecaoDemo@2026
 @solicitacaoId = {{criarSolicitacao.response.body.$.id}}
 @tceId = {{uploadTCE.response.body.$.id}}
@@ -13,8 +12,8 @@
 # Roteiro de demonstracao ponta a ponta. Envie cada requisicao na ordem.
 # A extensao REST Client guarda as respostas nomeadas e preenche IDs/tokens.
 # Antes de iniciar, configure o banco com npm run migrate e npm run seed.
-# Ajuste @pdfPath para o caminho absoluto de um PDF local valido.
-# O mesmo arquivo PDF pode ser usado nos quatro envios demonstrativos.
+# Os uploads usam o PDF de orientacoes na pasta do workspace, relativo a este arquivo.
+# Se necessario, substitua cada linha "< ..\\..\\..\\Orientacoes_..." pelo caminho de um PDF local.
 
 ### 1. Login como aluno (conta sem estagio regular aberto)
 # @name loginAluno
@@ -121,7 +120,7 @@ Content-Type: application/json
   "horas_previstas": 240
 }
 
-### 11. Anexar o TCE (substitua @pdfPath por um PDF local)
+### 11. Anexar o TCE (usa o PDF de orientacoes local como arquivo de teste)
 # @name uploadTCE
 POST {{baseUrl}}/documentos/solicitacao/{{solicitacaoId}}
 Authorization: Bearer {{loginAluno.response.body.$.token}}
@@ -135,7 +134,7 @@ TCE
 Content-Disposition: form-data; name="arquivo"; filename="tce.pdf"
 Content-Type: application/pdf
 
-< {{pdfPath}}
+< ..\..\..\Orientacoes_Desenvolvimento_Sistema_Web_Gestao_Estagios_Fatec.pdf
 ------EstagiosDemoBoundary--
 
 ### 12. Anexar o PAE
@@ -152,7 +151,7 @@ PAE
 Content-Disposition: form-data; name="arquivo"; filename="pae.pdf"
 Content-Type: application/pdf
 
-< {{pdfPath}}
+< ..\..\..\Orientacoes_Desenvolvimento_Sistema_Web_Gestao_Estagios_Fatec.pdf
 ------EstagiosDemoBoundary--
 
 ### 13. Enviar a solicitacao para a Secretaria
@@ -326,7 +325,7 @@ RELATORIO_PARCIAL
 Content-Disposition: form-data; name="arquivo"; filename="relatorio-parcial.pdf"
 Content-Type: application/pdf
 
-< {{pdfPath}}
+< ..\..\..\Orientacoes_Desenvolvimento_Sistema_Web_Gestao_Estagios_Fatec.pdf
 ------EstagiosDemoBoundary--
 
 ### 28. Cadastrar o relatorio parcial (periodo de ate seis meses)
@@ -368,7 +367,7 @@ RELATORIO_FINAL
 Content-Disposition: form-data; name="arquivo"; filename="relatorio-final.pdf"
 Content-Type: application/pdf
 
-< {{pdfPath}}
+< ..\..\..\Orientacoes_Desenvolvimento_Sistema_Web_Gestao_Estagios_Fatec.pdf
 ------EstagiosDemoBoundary--
 
 ### 31. Cadastrar o relatorio final
