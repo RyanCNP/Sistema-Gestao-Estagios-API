@@ -65,10 +65,11 @@ Os arquivos protegidos usam `@baseUrl = http://localhost:3000`; ajuste essa vari
 
 Para demonstrar o fluxo completo sem copiar manualmente tokens e IDs entre
 arquivos, use `tests/http/fluxo-principal.http`. Execute as requisições na ordem
-indicada, uma por vez; o REST Client reutiliza as respostas nomeadas. Antes,
-ajuste `@pdfPath` para o caminho absoluto de um PDF local. O fluxo cria uma conta
-de Direção com e-mail aleatório em cada execução e percorre solicitação,
-documentos, pareceres, formalização, relatórios e encerramento.
+indicada, uma por vez; o REST Client reutiliza as respostas nomeadas. O arquivo
+usa como anexo o PDF de orientações disponível na pasta do workspace; se ele não
+estiver nesse local, ajuste os caminhos de arquivo nas partes multipart. O fluxo
+percorre solicitação, documentos, pareceres, formalização, relatórios e
+encerramento.
 
 As rotas de recursos exigem autenticação e autorização pelo perfil associado à conta no banco:
 
@@ -218,3 +219,94 @@ Para validar os fluxos de workflow, documentos e notificações, execute
 A gestão de contas é restrita ao perfil `ADMIN` em `GET/POST /usuarios`, `GET/PATCH /usuarios/:id`; os demais perfis acessam apenas `GET /usuarios/me`.
 
 HTTPS não é requisito funcional do MVP. A API fica preparada para TLS direto usando `TLS_CERT_PATH`/`TLS_KEY_PATH` ou para TLS terminado em um proxy confiável com `TLS_TERMINATED_BY_PROXY=true`; em desenvolvimento, essas variáveis podem ficar vazias. Como proteção, quando `NODE_ENV=production`, a aplicação exige TLS direto ou a configuração do proxy. Use sempre um `JWT_SECRET` forte e exclusivo.
+
+## Evidências de validação da API (fluxo principal)
+
+As capturas de tela abaixo registram a execução ponta a ponta do fluxo principal (`tests/http/fluxo-principal.http`) utilizando o REST Client no VS Code, cobrindo autenticação por perfil, criação de solicitação de estágio regular, upload e conferência de documentos, pareceres acadêmicos, ciência simulada da Direção, acompanhamento de execução, relatórios e encerramento do processo.
+
+> **Observação:** As evidências concentram-se nas requisições de escrita e transição de estado do fluxo principal (`POST` e `PATCH`). Os endpoints de consulta (`GET` para solicitações, documentos, pareceres, relatórios, horas, histórico e auditoria) estão implementados e funcionais no código-fonte e na coleção `.http`.
+
+### 1. Autenticação dos perfis (`POST /auth/login`)
+
+* **Login Aluno (`aluno2@example.com` — HTTP 200)**
+  ![Login Aluno](./docs/request-prints/aluno2-login.png)
+* **Login Secretaria (`secretaria@example.com` — HTTP 200)**
+  ![Login Secretaria](./docs/request-prints/secretaria-login.png)
+* **Login Professor (`professor@example.com` — HTTP 200)**
+  ![Login Professor](./docs/request-prints/professor-login.png)
+* **Login Coordenação (`coordenacao@example.com` — HTTP 200)**
+  ![Login Coordenação](./docs/request-prints/cordenacao-login.png)
+* **Login Administrador técnico (`admin@example.com` — HTTP 200)**
+  ![Login Admin](./docs/request-prints/admin-login.png)
+* **Login Direção (`direcao.avaliacao@example.com` — HTTP 200)**
+  ![Login Direção](./docs/request-prints/direcao-login.png)
+
+### 2. Abertura da solicitação, plano e documentos iniciais (Aluno)
+
+* **Criar solicitação em rascunho (`POST /solicitacoes` — HTTP 201)**
+  ![Criar Solicitação](./docs/request-prints/aluno2-post-solicitacao.png)
+* **Cadastrar Plano de Atividades de Estágio (`POST /planos-atividade` — HTTP 201)**
+  ![Cadastrar PAE](./docs/request-prints/aluno2-post-plano_atividade.png)
+* **Anexar Termo de Compromisso de Estágio — TCE (`POST /documentos/solicitacao/:id` — HTTP 201)**
+  ![Upload TCE](./docs/request-prints/aluno2-uploadTCE.png)
+* **Anexar Plano de Atividades de Estágio — PAE (`POST /documentos/solicitacao/:id` — HTTP 201)**
+  ![Upload PAE](./docs/request-prints/aluno2-uploadPAE.png)
+* **Enviar solicitação para conferência (`POST /solicitacoes/:id/transicoes` → `ENVIADO` — HTTP 200)**
+  ![Enviar Solicitação](./docs/request-prints/aluno2-enviarSolicitacao.png)
+
+### 3. Conferência documental e validação de seguro (Secretaria)
+
+* **Iniciar conferência documental (`POST /solicitacoes/:id/transicoes` → `EM_CONFERENCIA` — HTTP 200)**
+  ![Iniciar Conferência](./docs/request-prints/secretaria-iniciarConferencia.png)
+* **Aprovar TCE (`POST /documentos/:id/avaliacoes` — HTTP 201)**
+  ![Aprovar TCE](./docs/request-prints/secretaria-aprovarTCE.png)
+* **Aprovar PAE (`POST /documentos/:id/avaliacoes` — HTTP 201)**
+  ![Aprovar PAE](./docs/request-prints/secretaria-aprovarPAE.png)
+* **Confirmar seguro contra acidentes pessoais (`PATCH /solicitacoes/:id/seguro` — HTTP 200)**
+  ![Confirmar Seguro](./docs/request-prints/secretaria-confirmarSeguro.png)
+* **Encaminhar para análise do Professor e gerar protocolo (`POST /solicitacoes/:id/transicoes` → `EM_ANALISE_PROFESSOR` — HTTP 200)**
+  ![Encaminhar Professor](./docs/request-prints/secretaria-encaminharProfessor.png)
+
+### 4. Análise técnica e acadêmica (Professor e Coordenação)
+
+* **Registrar parecer favorável do Professor (`POST /pareceres` — HTTP 201)**
+  ![Parecer Professor](./docs/request-prints/professor-parecer.png)
+* **Encaminhar para análise da Coordenação (`POST /solicitacoes/:id/transicoes` → `EM_ANALISE_COORDENACAO` — HTTP 200)**
+  ![Encaminhar Coordenação](./docs/request-prints/professor-encaminharParecer-cordenacao.png)
+* **Registrar parecer favorável da Coordenação (`POST /pareceres` — HTTP 201)**
+  ![Parecer Coordenação](./docs/request-prints/cordenacao-parecer.png)
+* **Encaminhar para ciência da Direção (`POST /solicitacoes/:id/transicoes` → `AGUARDANDO_ASSINATURA` — HTTP 200)**
+  ![Encaminhar Direção](./docs/request-prints/cordenacao-encaminharDirecao.png)
+
+### 5. Ciência simulada e liberação (Direção)
+
+* **Consultar fila de processos da Direção (`GET /solicitacoes/direcao` — HTTP 200)**
+  ![Consultar Fila Direção](./docs/request-prints/direcao-consultarFilaDirecao.png)
+* **Registrar formalização demonstrativa (`POST /solicitacoes/:id/transicoes` → `FORMALIZADO` — HTTP 200)**
+  ![Formalizar Solicitação](./docs/request-prints/direcao-formalizarSolicitacao.png)
+
+### 6. Execução, acompanhamento de horas e relatórios (Secretaria, Aluno e Professor)
+
+* **Iniciar acompanhamento da execução (`POST /solicitacoes/:id/transicoes` → `EM_EXECUCAO` — HTTP 200)**
+  ![Iniciar Execução](./docs/request-prints/secretaria-iniciarAcompanhamentoEstagio.png)
+* **Registrar horas de estágio (`POST /registros-hora` — HTTP 201)**
+  ![Registrar Horas](./docs/request-prints/aluno2-registroHora.png)
+* **Anexar PDF do relatório parcial (`POST /documentos/solicitacao/:id` — HTTP 201)**
+  ![Upload Relatório Parcial](./docs/request-prints/aluno2-uploadRealtorioParcial.png)
+* **Cadastrar relatório parcial de até 6 meses (`POST /relatorios` — HTTP 201)**
+  ![Cadastrar Relatório Parcial](./docs/request-prints/aluno2-realtorioParcial6meses.png)
+* **Aprovar relatório parcial (`POST /relatorios/:id/avaliacao` — HTTP 200)**
+  ![Aprovar Relatório Parcial](./docs/request-prints/professor-aprovaRelatorioParcial.png)
+* **Anexar PDF do relatório final (`POST /documentos/solicitacao/:id` — HTTP 201)**
+  ![Upload Relatório Final](./docs/request-prints/aluno2-uploadRelatorioFinal.png)
+* **Cadastrar relatório final (`POST /relatorios` — HTTP 201)**
+  ![Cadastrar Relatório Final](./docs/request-prints/aluno2-cadastrarRelatorioFinal.png)
+* **Solicitar avaliação final (`POST /solicitacoes/:id/transicoes` → `EM_AVALIACAO_FINAL` — HTTP 200)**
+  ![Solicitar Avaliação Final](./docs/request-prints/aluno2-solicitarAvaliacaoFinal.png)
+* **Aprovar relatório final (`POST /relatorios/:id/avaliacao` — HTTP 200)**
+  ![Aprovar Relatório Final](./docs/request-prints/professor-aprovarRelatorioFinal.png)
+
+### 7. Encerramento do processo (Secretaria)
+
+* **Concluir solicitação de estágio (`POST /solicitacoes/:id/transicoes` → `CONCLUIDO` — HTTP 200)**
+  ![Concluir Solicitação](./docs/request-prints/secretaria-concluirSolicitacao.png)
