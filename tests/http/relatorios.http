@@ -1,8 +1,8 @@
 @baseUrl = http://localhost:3000
 @token = COLE_SEU_TOKEN_AQUI
-@relatorioId = 1
-@solicitacaoId = 1
-@arquivoId = 1
+@relatorioId = SUBSTITUA_PELO_ID_DO_RELATORIO
+@solicitacaoId = SUBSTITUA_PELO_ID_DA_SOLICITACAO
+@arquivoId = SUBSTITUA_PELO_ID_DO_PDF_ANEXADO
 
 ### Listar relatórios (perfil operacional)
 GET {{baseUrl}}/relatorios
@@ -24,17 +24,27 @@ Content-Type: application/json
 {
   "solicitacao_id": {{solicitacaoId}},
   "tipo": "PARCIAL",
-  "periodo": "2026-03",
+  "periodo_inicio": "2026-03-01",
+  "periodo_fim": "2026-06-30",
   "arquivo_id": {{arquivoId}}
 }
 
-### Atualizar relatório (Aluno)
+### Atualizar período de relatório ainda pendente (Aluno; solicitação em EM_EXECUCAO)
 PATCH {{baseUrl}}/relatorios/{{relatorioId}}
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "tipo": "FINAL",
-  "periodo": "2026-03 a 2026-12",
-  "arquivo_id": null
+  "periodo_inicio": "2026-03-01",
+  "periodo_fim": "2026-05-31"
+}
+
+### Avaliar relatório (use token de Professor; resultado APROVADO ou SOLICITAR_AJUSTE)
+POST {{baseUrl}}/relatorios/{{relatorioId}}/avaliacao
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "resultado": "APROVADO",
+  "justificativa": "Relatório conferido."
 }
