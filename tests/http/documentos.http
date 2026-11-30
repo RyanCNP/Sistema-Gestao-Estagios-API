@@ -1,7 +1,24 @@
 @baseUrl = http://localhost:3000
 @token = COLE_SEU_TOKEN_AQUI
-@documentoId = 1
-@solicitacaoId = 1
+@documentoId = SUBSTITUA_PELO_ID_DO_DOCUMENTO
+@solicitacaoId = SUBSTITUA_PELO_ID_DA_SOLICITACAO
+@pdfPath = C:\CAMINHO\PARA\SEU\PDF-DE-TESTE.pdf
+
+### Enviar documento PDF (token de Aluno; RASCUNHO/AGUARDANDO_CORRECAO ou relatório em EM_EXECUCAO)
+POST {{baseUrl}}/documentos/solicitacao/{{solicitacaoId}}
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=----EstagiosDemoBoundary
+
+------EstagiosDemoBoundary
+Content-Disposition: form-data; name="tipo"
+
+TCE
+------EstagiosDemoBoundary
+Content-Disposition: form-data; name="arquivo"; filename="tce.pdf"
+Content-Type: application/pdf
+
+< {{pdfPath}}
+------EstagiosDemoBoundary--
 
 ### Listar documentos (perfil operacional)
 GET {{baseUrl}}/documentos
@@ -14,3 +31,13 @@ Authorization: Bearer {{token}}
 ### Consultar documento por ID
 GET {{baseUrl}}/documentos/{{documentoId}}
 Authorization: Bearer {{token}}
+
+### Avaliar documento (use token de Secretaria; solicitação em EM_CONFERENCIA)
+POST {{baseUrl}}/documentos/{{documentoId}}/avaliacoes
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "resultado": "APROVADO",
+  "justificativa": "Documento conferido."
+}

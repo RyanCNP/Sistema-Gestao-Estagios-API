@@ -5,6 +5,9 @@ POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
 {
-  "email": "usuario@exemplo.com",
-  "password": "SenhaDeTeste123!"
+  "email": "aluno2@example.com",
+  "password": "EstagioDemo@2026"
 }
+
+# Para obter token de outro perfil, altere o email acima para secretaria@example.com,
+# professor@example.com, coordenacao@example.com ou admin@example.com.

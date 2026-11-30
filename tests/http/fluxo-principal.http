@@ -1,0 +1,444 @@
+@baseUrl = http://localhost:3000
+@pdfPath = C:\CAMINHO\PARA\SEU\PDF-DE-TESTE.pdf
+@direcaoEmail = direcao.avaliacao.{{$guid}}@example.com
+@direcaoPassword = SenhaDirecaoDemo@2026
+@solicitacaoId = {{criarSolicitacao.response.body.$.id}}
+@tceId = {{uploadTCE.response.body.$.id}}
+@paeId = {{uploadPAE.response.body.$.id}}
+@relatorioParcialArquivoId = {{uploadRelatorioParcial.response.body.$.id}}
+@relatorioParcialId = {{criarRelatorioParcial.response.body.$.id}}
+@relatorioFinalArquivoId = {{uploadRelatorioFinal.response.body.$.id}}
+@relatorioFinalId = {{criarRelatorioFinal.response.body.$.id}}
+
+# Roteiro de demonstracao ponta a ponta. Envie cada requisicao na ordem.
+# A extensao REST Client guarda as respostas nomeadas e preenche IDs/tokens.
+# Antes de iniciar, configure o banco com npm run migrate e npm run seed.
+# Ajuste @pdfPath para o caminho absoluto de um PDF local valido.
+# O mesmo arquivo PDF pode ser usado nos quatro envios demonstrativos.
+
+### 1. Login como aluno (conta sem estagio regular aberto)
+# @name loginAluno
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "aluno2@example.com",
+  "password": "EstagioDemo@2026"
+}
+
+### 2. Login como Secretaria
+# @name loginSecretaria
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "secretaria@example.com",
+  "password": "EstagioDemo@2026"
+}
+
+### 3. Login como Professor
+# @name loginProfessor
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "professor@example.com",
+  "password": "EstagioDemo@2026"
+}
+
+### 4. Login como Coordenacao
+# @name loginCoordenacao
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "coordenacao@example.com",
+  "password": "EstagioDemo@2026"
+}
+
+### 5. Login como Administrador tecnico
+# @name loginAdmin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@example.com",
+  "password": "EstagioDemo@2026"
+}
+
+### 6. Criar uma conta demonstrativa de Direcao (usa um e-mail exclusivo por execucao)
+# @name criarDirecao
+POST {{baseUrl}}/usuarios
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "nome": "Direcao Demonstracao",
+  "email": "{{direcaoEmail}}",
+  "password": "{{direcaoPassword}}",
+  "perfil": "DIRECAO",
+  "ativo": true
+}
+
+### 7. Login como Direcao
+# @name loginDirecao
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{direcaoEmail}}",
+  "password": "{{direcaoPassword}}"
+}
+
+### 8. Consultar a identidade do aluno autenticado
+# @name consultarMeuUsuario
+GET {{baseUrl}}/usuarios/me
+Authorization: Bearer {{loginAluno.response.body.$.token}}
+
+### 9. Criar solicitacao de estagio regular
+# @name criarSolicitacao
+POST {{baseUrl}}/solicitacoes
+Authorization: Bearer {{loginAluno.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "modalidade": "ESTAGIO_REGULAR",
+  "concedente_id": 1
+}
+
+### 10. Cadastrar o plano de atividades da solicitacao
+# @name criarPlano
+POST {{baseUrl}}/planos-atividade
+Authorization: Bearer {{loginAluno.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "solicitacao_id": {{solicitacaoId}},
+  "descricao": "Desenvolvimento e manutencao de sistemas.",
+  "tecnicas": "Analise, implementacao e testes de software.",
+  "periodo_inicio": "2026-01-01",
+  "periodo_fim": "2026-12-31",
+  "horas_previstas": 240
+}
+
+### 11. Anexar o TCE (substitua @pdfPath por um PDF local)
+# @name uploadTCE
+POST {{baseUrl}}/documentos/solicitacao/{{solicitacaoId}}
+Authorization: Bearer {{loginAluno.response.body.$.token}}
+Content-Type: multipart/form-data; boundary=----EstagiosDemoBoundary
+
+------EstagiosDemoBoundary
+Content-Disposition: form-data; name="tipo"
+
+TCE
+------EstagiosDemoBoundary
+Content-Disposition: form-data; name="arquivo"; filename="tce.pdf"
+Content-Type: application/pdf
+
+< {{pdfPath}}
+------EstagiosDemoBoundary--
+
+### 12. Anexar o PAE
+# @name uploadPAE
+POST {{baseUrl}}/documentos/solicitacao/{{solicitacaoId}}
+Authorization: Bearer {{loginAluno.response.body.$.token}}
+Content-Type: multipart/form-data; boundary=----EstagiosDemoBoundary
+
+------EstagiosDemoBoundary
+Content-Disposition: form-data; name="tipo"
+
+PAE
+------EstagiosDemoBoundary
+Content-Disposition: form-data; name="arquivo"; filename="pae.pdf"
+Content-Type: application/pdf
+
+< {{pdfPath}}
+------EstagiosDemoBoundary--
+
+### 13. Enviar a solicitacao para a Secretaria
+# @name enviarSolicitacao
+POST {{baseUrl}}/solicitacoes/{{solicitacaoId}}/transicoes
+Authorization: Bearer {{loginAluno.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "status_novo": "ENVIADO",
+  "motivo": "Solicitacao e documentos prontos para conferencia."
+}
+
+### 14. Iniciar a conferencia documental
+# @name iniciarConferencia
+POST {{baseUrl}}/solicitacoes/{{solicitacaoId}}/transicoes
+Authorization: Bearer {{loginSecretaria.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "status_novo": "EM_CONFERENCIA",
+  "motivo": "Conferencia documental iniciada pela Secretaria."
+}
+
+### 15. Aprovar o TCE
+# @name avaliarTCE
+POST {{baseUrl}}/documentos/{{tceId}}/avaliacoes
+Authorization: Bearer {{loginSecretaria.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "resultado": "APROVADO",
+  "justificativa": "TCE conferido para demonstracao."
+}
+
+### 16. Aprovar o PAE
+# @name avaliarPAE
+POST {{baseUrl}}/documentos/{{paeId}}/avaliacoes
+Authorization: Bearer {{loginSecretaria.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "resultado": "APROVADO",
+  "justificativa": "PAE conferido para demonstracao."
+}
+
+### 17. Confirmar o seguro (Secretaria)
+# @name confirmarSeguro
+PATCH {{baseUrl}}/solicitacoes/{{solicitacaoId}}/seguro
+Authorization: Bearer {{loginSecretaria.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "seguro_status": "CONFIRMADO",
+  "seguro_responsavel": "Concedente"
+}
+
+### 18. Encaminhar para analise do Professor
+# @name encaminharProfessor
+POST {{baseUrl}}/solicitacoes/{{solicitacaoId}}/transicoes
+Authorization: Bearer {{loginSecretaria.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "status_novo": "EM_ANALISE_PROFESSOR",
+  "motivo": "Documentos e seguro conferidos."
+}
+
+### 19. Registrar parecer favoravel do Professor
+# @name parecerProfessor
+POST {{baseUrl}}/pareceres
+Authorization: Bearer {{loginProfessor.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "solicitacao_id": {{solicitacaoId}},
+  "resultado": "APROVADO",
+  "justificativa": "Plano de atividades compativel com a proposta de estagio."
+}
+
+### 20. Encaminhar para analise da Coordenacao
+# @name encaminharCoordenacao
+POST {{baseUrl}}/solicitacoes/{{solicitacaoId}}/transicoes
+Authorization: Bearer {{loginProfessor.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "status_novo": "EM_ANALISE_COORDENACAO",
+  "motivo": "Parecer tecnico favoravel."
+}
+
+### 21. Registrar parecer favoravel da Coordenacao
+# @name parecerCoordenacao
+POST {{baseUrl}}/pareceres
+Authorization: Bearer {{loginCoordenacao.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "solicitacao_id": {{solicitacaoId}},
+  "resultado": "DEFERIDO",
+  "justificativa": "Solicitacao aprovada para formalizacao."
+}
+
+### 22. Encaminhar para ciencia da Direcao
+# @name encaminharDirecao
+POST {{baseUrl}}/solicitacoes/{{solicitacaoId}}/transicoes
+Authorization: Bearer {{loginCoordenacao.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "status_novo": "AGUARDANDO_ASSINATURA",
+  "motivo": "Pareceres academicos favoraveis."
+}
+
+### 22a. Consultar a fila de processos da Direcao
+# @name consultarFilaDirecao
+GET {{baseUrl}}/solicitacoes/direcao
+Authorization: Bearer {{loginDirecao.response.body.$.token}}
+
+### 23. Registrar formalizacao demonstrativa da Direcao
+# @name formalizarSolicitacao
+POST {{baseUrl}}/solicitacoes/{{solicitacaoId}}/transicoes
+Authorization: Bearer {{loginDirecao.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "status_novo": "FORMALIZADO",
+  "motivo": "Ciencia simulada da Direcao."
+}
+
+### 24. Consultar o registro de ciencia institucional
+# @name consultarAssinatura
+GET {{baseUrl}}/assinaturas-solicitacao/solicitacao/{{solicitacaoId}}
+Authorization: Bearer {{loginDirecao.response.body.$.token}}
+
+### 25. Iniciar a execucao (Secretaria)
+# @name iniciarExecucao
+POST {{baseUrl}}/solicitacoes/{{solicitacaoId}}/transicoes
+Authorization: Bearer {{loginSecretaria.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "status_novo": "EM_EXECUCAO",
+  "motivo": "Inicio do acompanhamento do estagio."
+}
+
+### 26. Registrar horas de estagio
+# @name criarRegistroHora
+POST {{baseUrl}}/registros-hora
+Authorization: Bearer {{loginAluno.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "solicitacao_id": {{solicitacaoId}},
+  "data": "2026-03-02",
+  "horas": 6,
+  "descricao": "Implementacao e testes de funcionalidade."
+}
+
+### 27. Anexar o relatorio parcial
+# @name uploadRelatorioParcial
+POST {{baseUrl}}/documentos/solicitacao/{{solicitacaoId}}
+Authorization: Bearer {{loginAluno.response.body.$.token}}
+Content-Type: multipart/form-data; boundary=----EstagiosDemoBoundary
+
+------EstagiosDemoBoundary
+Content-Disposition: form-data; name="tipo"
+
+RELATORIO_PARCIAL
+------EstagiosDemoBoundary
+Content-Disposition: form-data; name="arquivo"; filename="relatorio-parcial.pdf"
+Content-Type: application/pdf
+
+< {{pdfPath}}
+------EstagiosDemoBoundary--
+
+### 28. Cadastrar o relatorio parcial (periodo de ate seis meses)
+# @name criarRelatorioParcial
+POST {{baseUrl}}/relatorios
+Authorization: Bearer {{loginAluno.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "solicitacao_id": {{solicitacaoId}},
+  "tipo": "PARCIAL",
+  "periodo_inicio": "2026-01-01",
+  "periodo_fim": "2026-06-30",
+  "arquivo_id": {{relatorioParcialArquivoId}}
+}
+
+### 29. Aprovar o relatorio parcial (Professor)
+# @name avaliarRelatorioParcial
+POST {{baseUrl}}/relatorios/{{relatorioParcialId}}/avaliacao
+Authorization: Bearer {{loginProfessor.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "resultado": "APROVADO",
+  "justificativa": "Relatorio parcial conferido e aprovado."
+}
+
+### 30. Anexar o relatorio final
+# @name uploadRelatorioFinal
+POST {{baseUrl}}/documentos/solicitacao/{{solicitacaoId}}
+Authorization: Bearer {{loginAluno.response.body.$.token}}
+Content-Type: multipart/form-data; boundary=----EstagiosDemoBoundary
+
+------EstagiosDemoBoundary
+Content-Disposition: form-data; name="tipo"
+
+RELATORIO_FINAL
+------EstagiosDemoBoundary
+Content-Disposition: form-data; name="arquivo"; filename="relatorio-final.pdf"
+Content-Type: application/pdf
+
+< {{pdfPath}}
+------EstagiosDemoBoundary--
+
+### 31. Cadastrar o relatorio final
+# @name criarRelatorioFinal
+POST {{baseUrl}}/relatorios
+Authorization: Bearer {{loginAluno.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "solicitacao_id": {{solicitacaoId}},
+  "tipo": "FINAL",
+  "periodo_inicio": "2026-07-01",
+  "periodo_fim": "2026-11-30",
+  "arquivo_id": {{relatorioFinalArquivoId}}
+}
+
+### 32. Solicitar a avaliacao final
+# @name solicitarAvaliacaoFinal
+POST {{baseUrl}}/solicitacoes/{{solicitacaoId}}/transicoes
+Authorization: Bearer {{loginAluno.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "status_novo": "EM_AVALIACAO_FINAL",
+  "motivo": "Relatorio final enviado para avaliacao."
+}
+
+### 33. Aprovar o relatorio final (Professor)
+# @name avaliarRelatorioFinal
+POST {{baseUrl}}/relatorios/{{relatorioFinalId}}/avaliacao
+Authorization: Bearer {{loginProfessor.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "resultado": "APROVADO",
+  "justificativa": "Relatorio final aprovado."
+}
+
+### 34. Encerrar o processo (Secretaria)
+# @name concluirSolicitacao
+POST {{baseUrl}}/solicitacoes/{{solicitacaoId}}/transicoes
+Authorization: Bearer {{loginSecretaria.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "status_novo": "CONCLUIDO",
+  "motivo": "Relatorio final aprovado; estagio concluido."
+}
+
+### 35. Consultar a solicitacao e o status final
+# @name consultarSolicitacaoFinal
+GET {{baseUrl}}/solicitacoes/{{solicitacaoId}}
+Authorization: Bearer {{loginAluno.response.body.$.token}}
+
+### 36. Consultar o historico completo do workflow
+# @name consultarHistorico
+GET {{baseUrl}}/historico-status/solicitacao/{{solicitacaoId}}
+Authorization: Bearer {{loginAluno.response.body.$.token}}
+
+### 37. Consultar notificacoes do aluno
+# @name consultarNotificacoes
+GET {{baseUrl}}/notificacoes
+Authorization: Bearer {{loginAluno.response.body.$.token}}
+
+### 38. Marcar a notificacao mais recente como lida
+# @name marcarNotificacaoLida
+PATCH {{baseUrl}}/notificacoes/{{consultarNotificacoes.response.body.$.notificacoes[0].id}}/lida
+Authorization: Bearer {{loginAluno.response.body.$.token}}
+
+### 39. Consultar a trilha de auditoria (Administrador)
+# @name consultarAuditorias
+GET {{baseUrl}}/auditorias?limit=50
+Authorization: Bearer {{loginAdmin.response.body.$.token}}

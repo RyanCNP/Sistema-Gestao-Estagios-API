@@ -1,7 +1,7 @@
 @baseUrl = http://localhost:3000
 @token = COLE_SEU_TOKEN_AQUI
-@solicitacaoId = 1
-@alunoId = 1
+@solicitacaoId = SUBSTITUA_PELO_ID_CRIADO
+@alunoId = SUBSTITUA_PELO_ALUNO_ID_DO_LOGIN
 @concedenteId = 1
 
 ### Listar solicitações (perfil operacional)
@@ -26,14 +26,14 @@ Content-Type: application/json
   "concedente_id": {{concedenteId}}
 }
 
-### Atualizar solicitação em rascunho (Aluno)
+### Atualizar solicitação em rascunho (Aluno; mantenha concedente_id para estágio regular)
 PATCH {{baseUrl}}/solicitacoes/{{solicitacaoId}}
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
   "modalidade": "ESTAGIO_REGULAR",
-  "concedente_id": null
+  "concedente_id": {{concedenteId}}
 }
 
 ### Enviar solicitação (Aluno; use uma solicitação em RASCUNHO)
@@ -64,6 +64,26 @@ Content-Type: application/json
 {
   "status_novo": "EM_ANALISE_PROFESSOR",
   "motivo": "Documentos conferidos e processo encaminhado."
+}
+
+### Encaminhar para análise da Coordenação (Professor; exige parecer favorável)
+POST {{baseUrl}}/solicitacoes/{{solicitacaoId}}/transicoes
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "status_novo": "EM_ANALISE_COORDENACAO",
+  "motivo": "Parecer técnico favorável."
+}
+
+### Encaminhar para ciência da Direção (Coordenação; exige parecer)
+POST {{baseUrl}}/solicitacoes/{{solicitacaoId}}/transicoes
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "status_novo": "AGUARDANDO_ASSINATURA",
+  "motivo": "Decisão acadêmica registrada."
 }
 
 ### Registrar ciência simulada (Direção; exige pareceres do Professor e da Coordenação)

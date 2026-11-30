@@ -1,7 +1,7 @@
 @baseUrl = http://localhost:3000
 @token = COLE_SEU_TOKEN_AQUI
-@parecerId = 1
-@solicitacaoId = 1
+@parecerId = SUBSTITUA_PELO_ID_DO_PARECER
+@solicitacaoId = SUBSTITUA_PELO_ID_DA_SOLICITACAO
 
 ### Listar pareceres (perfil operacional)
 GET {{baseUrl}}/pareceres
@@ -33,7 +33,6 @@ Content-Type: application/json
 
 {
   "solicitacao_id": {{solicitacaoId}},
-  "resultado": "DEFERIDO_PARCIALMENTE",
-  "horas_reconhecidas": 120,
-  "justificativa": "Horas reconhecidas após validação curricular."
+  "resultado": "DEFERIDO",
+  "justificativa": "Solicitação aprovada após validação curricular."
 }
