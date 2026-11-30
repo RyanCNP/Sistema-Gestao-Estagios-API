@@ -15,7 +15,6 @@ API RESTful para Gestão de Estágios Supervisionados - Trabalho de Equivalênci
 4. Crie o banco e carregue os dados demonstrativos com `npm run migrate` e `npm run seed`.
 5. Inicie a API com `npm run dev`.
 
-
 Configure `DOCUMENT_STORAGE_PATH` para escolher o diretório local privado dos
 PDFs; o padrão é `./storage/documents`, ignorado pelo Git e não servido como
 conteúdo estático.
@@ -121,9 +120,226 @@ existe, a chave estrangeira `UNIQUE` impede mais de um por registro de origem.
 As chaves estrangeiras e ações de exclusão são definidas nas migrations; rode
 `npm run migrate` para criar ou atualizar o esquema local.
 
+### Diagrama Entidade-Relacionamento (DER)
+
+```mermaid
+erDiagram
+    usuarios ||--o| alunos : "possui perfil"
+    cursos ||--o{ alunos : "matricula"
+    alunos ||--o{ solicitacoes : "abre"
+    concedentes |o--o{ solicitacoes : "concede"
+    solicitacoes ||--o| planos_atividade : "detalha"
+    solicitacoes ||--o| assinaturas_solicitacao : "formaliza"
+    solicitacoes ||--o{ documentos : "anexa"
+    documentos ||--o{ avaliacoes_documentos : "recebe conferencia"
+    solicitacoes ||--o{ pareceres : "recebe parecer"
+    solicitacoes ||--o{ registros_hora : "registra horas"
+    solicitacoes ||--o{ relatorios : "submete"
+    documentos |o--o{ relatorios : "vincula arquivo"
+    solicitacoes ||--o{ historico_status : "registra transicao"
+    solicitacoes ||--o{ notificacoes : "gera aviso"
+    usuarios ||--o{ documentos : "envia"
+    usuarios ||--o{ avaliacoes_documentos : "confere"
+    usuarios ||--o{ pareceres : "avalia"
+    usuarios ||--o{ assinaturas_solicitacao : "assina"
+    usuarios |o--o{ relatorios : "avalia relatorio"
+    usuarios ||--o{ historico_status : "executa"
+    usuarios ||--o{ notificacoes : "recebe"
+    usuarios |o--o{ auditorias : "audita"
+
+    usuarios {
+        int id PK
+        string nome
+        string email UK
+        string senha_hash
+        string perfil
+        boolean ativo
+    }
+    cursos {
+        int id PK
+        string nome UK
+        int carga_horaria_estagio
+        boolean permite_equiparacao
+    }
+    concedentes {
+        int id PK
+        string razao_social
+        string identificador UK
+        string contato
+        string situacao_convenio_declarada
+    }
+    alunos {
+        int id PK
+        int usuario_id UK,FK
+        string matricula UK
+        int curso_id FK
+        string situacao_matricula
+    }
+    solicitacoes {
+        int id PK
+        int aluno_id FK
+        int concedente_id FK
+        string modalidade
+        string status
+        string criada_em
+        string enviada_em
+        string protocolo UK
+        string seguro_status
+        string seguro_responsavel
+    }
+    planos_atividade {
+        int id PK
+        int solicitacao_id UK,FK
+        text descricao
+        text tecnicas
+        string periodo_inicio
+        string periodo_fim
+        int horas_previstas
+    }
+    documentos {
+        int id PK
+        int solicitacao_id FK
+        string tipo
+        string nome_arquivo
+        string caminho_seguro UK
+        int enviado_por FK
+        string data_envio
+    }
+    avaliacoes_documentos {
+        int id PK
+        int documento_id FK
+        int avaliador_id FK
+        string perfil_avaliador
+        string resultado
+        text justificativa
+        string data_hora
+    }
+    pareceres {
+        int id PK
+        int solicitacao_id FK
+        int avaliador_id FK
+        string etapa
+        string resultado
+        text justificativa
+        int horas_reconhecidas
+        string data
+    }
+    assinaturas_solicitacao {
+        int id PK
+        int solicitacao_id UK,FK
+        int usuario_id FK
+        string tipo
+        string registrada_em
+        text observacao
+    }
+    registros_hora {
+        int id PK
+        int solicitacao_id FK
+        string data
+        int horas
+        text descricao
+        boolean validado
+    }
+    relatorios {
+        int id PK
+        int solicitacao_id FK
+        string tipo
+        string periodo
+        string periodo_inicio
+        string periodo_fim
+        int arquivo_id FK
+        string estado_avaliacao
+        text justificativa_avaliacao
+        int avaliado_por FK
+        string avaliado_em
+    }
+    historico_status {
+        int id PK
+        int solicitacao_id FK
+        string status_anterior
+        string status_novo
+        int autor_id FK
+        text motivo
+        string data_hora
+    }
+    notificacoes {
+        int id PK
+        int usuario_id FK
+        int solicitacao_id FK
+        string titulo
+        text mensagem
+        string status_solicitacao
+        string criada_em
+        string lida_em
+        string status_email
+        string email_enviado_em
+    }
+    auditorias {
+        int id PK
+        int ator_id FK
+        string ator_perfil
+        string acao
+        string entidade
+        int entidade_id
+        text dados_anteriores
+        text dados_novos
+        text motivo
+        string data_hora
+    }
+```
+
+### Estrutura das tabelas (dicionário de dados)
+
+Os tipos abaixo refletem as migrations aplicadas pelo Sequelize no SQLite (`INTEGER`, `STRING`, `TEXT` e `BOOLEAN`). Campos de data/hora são armazenados em formato ISO 8601 (`STRING`).
+
+| Tabela | Colunas (`tipo` — restrições) |
+| --- | --- |
+| **`usuarios`** | `id` (`INTEGER`, PK, auto-incremento), `nome` (`STRING`, NOT NULL), `email` (`STRING`, NOT NULL, UNIQUE), `senha_hash` (`STRING`, NOT NULL), `perfil` (`STRING`, NOT NULL), `ativo` (`BOOLEAN`, NOT NULL, padrão `true`) |
+| **`cursos`** | `id` (`INTEGER`, PK, auto-incremento), `nome` (`STRING`, NOT NULL, UNIQUE), `carga_horaria_estagio` (`INTEGER`, NOT NULL), `permite_equiparacao` (`BOOLEAN`, NOT NULL, padrão `false`) |
+| **`concedentes`** | `id` (`INTEGER`, PK, auto-incremento), `razao_social` (`STRING`, NOT NULL), `identificador` (`STRING`, NOT NULL, UNIQUE), `contato` (`STRING`, NOT NULL), `situacao_convenio_declarada` (`STRING`, NOT NULL, padrão `'NAO_INFORMADO'`) |
+| **`alunos`** | `id` (`INTEGER`, PK, auto-incremento), `usuario_id` (`INTEGER`, NOT NULL, UNIQUE, FK → `usuarios.id`), `matricula` (`STRING`, NOT NULL, UNIQUE), `curso_id` (`INTEGER`, NOT NULL, FK → `cursos.id`), `situacao_matricula` (`STRING`, NOT NULL, padrão `'REGULAR'`) |
+| **`solicitacoes`** | `id` (`INTEGER`, PK, auto-incremento), `aluno_id` (`INTEGER`, NOT NULL, FK → `alunos.id`), `concedente_id` (`INTEGER`, NULL, FK → `concedentes.id`), `modalidade` (`STRING`, NOT NULL), `status` (`STRING`, NOT NULL), `criada_em` (`STRING`, NOT NULL), `enviada_em` (`STRING`, NULL), `protocolo` (`STRING`, NULL, UNIQUE), `seguro_status` (`STRING`, NOT NULL, padrão `'PENDENTE'`), `seguro_responsavel` (`STRING`, NULL) |
+| **`planos_atividade`** | `id` (`INTEGER`, PK, auto-incremento), `solicitacao_id` (`INTEGER`, NOT NULL, UNIQUE, FK → `solicitacoes.id`), `descricao` (`TEXT`, NOT NULL), `tecnicas` (`TEXT`, NOT NULL), `periodo_inicio` (`STRING`, NOT NULL), `periodo_fim` (`STRING`, NOT NULL), `horas_previstas` (`INTEGER`, NOT NULL) |
+| **`documentos`** | `id` (`INTEGER`, PK, auto-incremento), `solicitacao_id` (`INTEGER`, NOT NULL, FK → `solicitacoes.id`), `tipo` (`STRING`, NOT NULL), `nome_arquivo` (`STRING`, NOT NULL), `caminho_seguro` (`STRING`, NOT NULL, UNIQUE), `enviado_por` (`INTEGER`, NOT NULL, FK → `usuarios.id`), `data_envio` (`STRING`, NOT NULL) |
+| **`avaliacoes_documentos`** | `id` (`INTEGER`, PK, auto-incremento), `documento_id` (`INTEGER`, NOT NULL, FK → `documentos.id`), `avaliador_id` (`INTEGER`, NOT NULL, FK → `usuarios.id`), `perfil_avaliador` (`STRING`, NOT NULL), `resultado` (`STRING`, NOT NULL), `justificativa` (`TEXT`, NOT NULL), `data_hora` (`STRING`, NOT NULL) |
+| **`pareceres`** | `id` (`INTEGER`, PK, auto-incremento), `solicitacao_id` (`INTEGER`, NOT NULL, FK → `solicitacoes.id`), `avaliador_id` (`INTEGER`, NOT NULL, FK → `usuarios.id`), `etapa` (`STRING`, NULL), `resultado` (`STRING`, NOT NULL), `justificativa` (`TEXT`, NOT NULL), `horas_reconhecidas` (`INTEGER`, NULL), `data` (`STRING`, NOT NULL) |
+| **`assinaturas_solicitacao`** | `id` (`INTEGER`, PK, auto-incremento), `solicitacao_id` (`INTEGER`, NOT NULL, UNIQUE, FK → `solicitacoes.id`), `usuario_id` (`INTEGER`, NOT NULL, FK → `usuarios.id`), `tipo` (`STRING`, NOT NULL), `registrada_em` (`STRING`, NOT NULL), `observacao` (`TEXT`, NOT NULL) |
+| **`registros_hora`** | `id` (`INTEGER`, PK, auto-incremento), `solicitacao_id` (`INTEGER`, NOT NULL, FK → `solicitacoes.id`), `data` (`STRING`, NOT NULL), `horas` (`INTEGER`, NOT NULL), `descricao` (`TEXT`, NOT NULL), `validado` (`BOOLEAN`, NOT NULL, padrão `false`) |
+| **`relatorios`** | `id` (`INTEGER`, PK, auto-incremento), `solicitacao_id` (`INTEGER`, NOT NULL, FK → `solicitacoes.id`), `tipo` (`STRING`, NOT NULL), `periodo` (`STRING`, NOT NULL), `periodo_inicio` (`STRING`, NULL), `periodo_fim` (`STRING`, NULL), `arquivo_id` (`INTEGER`, NULL, FK → `documentos.id`), `estado_avaliacao` (`STRING`, NOT NULL, padrão `'PENDENTE'`), `justificativa_avaliacao` (`TEXT`, NULL), `avaliado_por` (`INTEGER`, NULL, FK → `usuarios.id`), `avaliado_em` (`STRING`, NULL) |
+| **`historico_status`** | `id` (`INTEGER`, PK, auto-incremento), `solicitacao_id` (`INTEGER`, NOT NULL, FK → `solicitacoes.id`), `status_anterior` (`STRING`, NULL), `status_novo` (`STRING`, NOT NULL), `autor_id` (`INTEGER`, NOT NULL, FK → `usuarios.id`), `motivo` (`TEXT`, NOT NULL), `data_hora` (`STRING`, NOT NULL) |
+| **`notificacoes`** | `id` (`INTEGER`, PK, auto-incremento), `usuario_id` (`INTEGER`, NOT NULL, FK → `usuarios.id`), `solicitacao_id` (`INTEGER`, NOT NULL, FK → `solicitacoes.id`), `titulo` (`STRING`, NOT NULL), `mensagem` (`TEXT`, NOT NULL), `status_solicitacao` (`STRING`, NOT NULL), `criada_em` (`STRING`, NOT NULL), `lida_em` (`STRING`, NULL), `status_email` (`STRING`, NOT NULL), `email_enviado_em` (`STRING`, NULL) |
+| **`auditorias`** | `id` (`INTEGER`, PK, auto-incremento), `ator_id` (`INTEGER`, NULL, FK → `usuarios.id`), `ator_perfil` (`STRING`, NOT NULL), `acao` (`STRING`, NOT NULL), `entidade` (`STRING`, NOT NULL), `entidade_id` (`INTEGER`, NULL), `dados_anteriores` (`TEXT`, NULL), `dados_novos` (`TEXT`, NULL), `motivo` (`TEXT`, NULL), `data_hora` (`STRING`, NOT NULL) |
+
 ## Workflow
 
 `POST /solicitacoes` cria somente um rascunho e registra essa criação no histórico. Para avançar, use `POST /solicitacoes/:id/transicoes` com `status_novo` e `motivo`. O backend valida o perfil, o estado atual e a etapa permitida:
+
+```mermaid
+stateDiagram-v2
+    [*] --> RASCUNHO : Aluno cria solicitacao
+    RASCUNHO --> ENVIADO : Aluno envia
+    ENVIADO --> EM_CONFERENCIA : Secretaria inicia conferencia
+    EM_CONFERENCIA --> AGUARDANDO_CORRECAO : Pendencia documental
+    EM_CONFERENCIA --> EM_ANALISE_PROFESSOR : Docs e seguro OK (gera protocolo)
+    AGUARDANDO_CORRECAO --> ENVIADO : Aluno reenvia
+    AGUARDANDO_CORRECAO --> EM_CONFERENCIA : Aluno anexa nova versao
+    EM_ANALISE_PROFESSOR --> AGUARDANDO_CORRECAO : Ajuste solicitado
+    EM_ANALISE_PROFESSOR --> INDEFERIDO : Parecer desfavoravel
+    EM_ANALISE_PROFESSOR --> EM_ANALISE_COORDENACAO : Parecer favoravel
+    EM_ANALISE_COORDENACAO --> AGUARDANDO_CORRECAO : Ajuste solicitado
+    EM_ANALISE_COORDENACAO --> INDEFERIDO : Indeferido
+    EM_ANALISE_COORDENACAO --> PARCIAL : Deferimento parcial (Equiv./Equip.)
+    EM_ANALISE_COORDENACAO --> CONCLUIDO : Deferimento integral (Equiv./Equip.)
+    EM_ANALISE_COORDENACAO --> AGUARDANDO_ASSINATURA : Deferido (Estagio Regular)
+    AGUARDANDO_ASSINATURA --> FORMALIZADO : Direcao registra ciencia
+    FORMALIZADO --> EM_EXECUCAO : Secretaria inicia execucao
+    EM_EXECUCAO --> EM_AVALIACAO_FINAL : Aluno envia relatorio final
+    EM_AVALIACAO_FINAL --> EM_EXECUCAO : Professor solicita ajuste no relatorio
+    EM_AVALIACAO_FINAL --> CONCLUIDO : Secretaria encerra apos aprovacao
+    CONCLUIDO --> [*]
+    PARCIAL --> [*]
+    INDEFERIDO --> [*]
+```
 
 | Etapa | Transição permitida |
 | --- | --- |
