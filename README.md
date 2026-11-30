@@ -1,5 +1,5 @@
 # Sistema-Gestao-Estagios
-API RESTful para Gestão de Estágios Supervisionados - Projeto de Equivalência de Estágio (Fatec Votorantim - Benedicto Pagliato).
+API RESTful para Gestão de Estágios Supervisionados - Trabalho de Equivalência de Estágio (Fatec Votorantim - Benedicto Pagliato).
 
 ## Desenvolvimento
 
@@ -76,6 +76,43 @@ As rotas de recursos exigem autenticação e autorização pelo perfil associado
 
 O acesso a documentos, pareceres, relatórios, planos, horas, assinaturas simuladas e histórico segue a solicitação correspondente; alunos só acessam dados dos próprios processos. As transições permitidas são executadas pelo backend e cada uma grava autor, origem, destino, motivo e data no histórico. Alterações administrativas e ações relevantes também são persistidas em `auditorias`; somente o perfil `ADMIN` pode consultar `GET /auditorias`. Os dados auditados de usuários nunca incluem senhas ou hashes.
 
+## Banco de dados e relacionamentos
+
+O banco SQLite é gerenciado pelo Sequelize e tem 15 tabelas criadas pelas
+migrations. A estrutura é organizada em torno de `solicitacoes`, que conecta o
+aluno, a concedente (quando aplicável), os documentos e as etapas de análise,
+execução e acompanhamento. As relações abaixo refletem as chaves estrangeiras
+e restrições `UNIQUE` do esquema:
+
+| Tabela relacionada | Cardinalidade | Chave estrangeira | Observação |
+| --- | :---: | --- | --- |
+| `usuarios` → `alunos` | 1 : 0..1 | `alunos.usuario_id` | Única por aluno; nem todo usuário é aluno. |
+| `cursos` → `alunos` | 1 : N | `alunos.curso_id` | Cada aluno pertence a um curso. |
+| `alunos` → `solicitacoes` | 1 : N | `solicitacoes.aluno_id` | Cada solicitação pertence a um aluno. |
+| `concedentes` → `solicitacoes` | 1 : N | `solicitacoes.concedente_id` | O vínculo na solicitação é opcional. |
+| `solicitacoes` → `planos_atividade` | 1 : 0..1 | `planos_atividade.solicitacao_id` | Única por solicitação; o plano sempre pertence a uma solicitação. |
+| `solicitacoes` → `assinaturas_solicitacao` | 1 : 0..1 | `assinaturas_solicitacao.solicitacao_id` | Única por solicitação; registro de ciência institucional simulada. |
+| `solicitacoes` → `documentos` | 1 : N | `documentos.solicitacao_id` | Os arquivos binários ficam fora do banco; aqui são guardados metadados. |
+| `usuarios` → `documentos` | 1 : N | `documentos.enviado_por` | Usuário que enviou cada documento. |
+| `documentos` → `avaliacoes_documentos` | 1 : N | `avaliacoes_documentos.documento_id` | Avaliações documentais preservam o histórico de conferência. |
+| `usuarios` → `avaliacoes_documentos` | 1 : N | `avaliacoes_documentos.avaliador_id` | Usuário responsável por cada avaliação. |
+| `solicitacoes` → `pareceres` | 1 : N | `pareceres.solicitacao_id` | Pareceres técnicos e acadêmicos do processo. |
+| `usuarios` → `pareceres` | 1 : N | `pareceres.avaliador_id` | Usuário que emitiu cada parecer. |
+| `solicitacoes` → `registros_hora` | 1 : N | `registros_hora.solicitacao_id` | Lançamentos de horas do estágio. |
+| `solicitacoes` → `relatorios` | 1 : N | `relatorios.solicitacao_id` | Relatórios parciais e finais. |
+| `documentos` → `relatorios` | 1 : N | `relatorios.arquivo_id` | Opcional por relatório; exclusão do documento define o vínculo como `NULL`. |
+| `usuarios` → `relatorios` | 1 : N | `relatorios.avaliado_por` | Opcional; identifica quem avaliou o relatório. |
+| `solicitacoes` → `historico_status` | 1 : N | `historico_status.solicitacao_id` | Eventos de transição do workflow. |
+| `usuarios` → `historico_status` | 1 : N | `historico_status.autor_id` | Usuário que registrou cada transição. |
+| `solicitacoes` → `notificacoes` | 1 : N | `notificacoes.solicitacao_id` | Notificações associadas ao processo. |
+| `usuarios` → `notificacoes` | 1 : N | `notificacoes.usuario_id` | Destinatário de cada notificação. |
+| `usuarios` → `auditorias` | 1 : N | `auditorias.ator_id` | Opcional; pode ficar `NULL` quando o usuário relacionado é removido. |
+
+Em relações `1 : 0..1`, o registro relacionado pode ainda não existir; quando
+existe, a chave estrangeira `UNIQUE` impede mais de um por registro de origem.
+As chaves estrangeiras e ações de exclusão são definidas nas migrations; rode
+`npm run migrate` para criar ou atualizar o esquema local.
+
 ## Workflow
 
 `POST /solicitacoes` cria somente um rascunho e registra essa criação no histórico. Para avançar, use `POST /solicitacoes/:id/transicoes` com `status_novo` e `motivo`. O backend valida o perfil, o estado atual e a etapa permitida:
@@ -110,7 +147,7 @@ O Aluno pode enviar documentos PDF enquanto a solicitação estiver em
 `RASCUNHO` ou `AGUARDANDO_CORRECAO`; durante `EM_EXECUCAO`, pode anexar os
 relatórios parcial e final. O endpoint
 `POST /documentos/solicitacao/:solicitacaoId` recebe `multipart/form-data` com
-`tipo` e `arquivo`. São aceitos apenas PDFs de até 10 MiB. Os arquivos ficam
+`tipo` e `arquivo`. São aceitos apenas PDFs de até 10 MB. Os arquivos ficam
 fora da pasta pública, em `DOCUMENT_STORAGE_PATH` (padrão
 `./storage/documents`); o banco guarda uma chave interna e a resposta não expõe
 o caminho físico.
