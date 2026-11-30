@@ -53,7 +53,7 @@ O login é feito em `POST /auth/login` com `email` e `password`. Use o token ret
 
 ## Testando requisições HTTP no VS Code
 
-Os exemplos de requisição ficam em `tests/http`, com um arquivo `.http` separado para cada recurso da API. Para executá-los no VS Code:
+Os exemplos de requisição ficam em `tests/http`, com arquivos `.http` por recurso e um roteiro ponta a ponta em `fluxo-principal.http`. Para executá-los no VS Code:
 
 1. Instale a extensão **REST Client**, de Huachao Mao (`humao.rest-client`), pela aba Extensions do VS Code. Não é necessário instalar uma biblioteca npm para executar esses arquivos.
 2. Siga os passos de Desenvolvimento acima para configurar o `.env`, preparar o banco e iniciar a API com `npm run dev`.
@@ -62,6 +62,13 @@ Os exemplos de requisição ficam em `tests/http`, com um arquivo `.http` separa
 5. Execute cada requisição clicando em **Send Request**. As linhas `###` separam as requisições dentro de cada arquivo.
 
 Os arquivos protegidos usam `@baseUrl = http://localhost:3000`; ajuste essa variável se a API estiver em outro endereço ou porta. Ajuste também os IDs e demais valores de exemplo para dados existentes no seu banco. Cada rota exige o perfil adequado, e as rotas de aluno respeitam o vínculo do usuário autenticado. Os seeders criam contas de demonstração para Aluno, Secretaria, Professor, Coordenação e `ADMIN`. As credenciais são fictícias e destinadas somente a ambientes locais/de demonstração; não as utilize em produção.
+
+Para demonstrar o fluxo completo sem copiar manualmente tokens e IDs entre
+arquivos, use `tests/http/fluxo-principal.http`. Execute as requisições na ordem
+indicada, uma por vez; o REST Client reutiliza as respostas nomeadas. Antes,
+ajuste `@pdfPath` para o caminho absoluto de um PDF local. O fluxo cria uma conta
+de Direção com e-mail aleatório em cada execução e percorre solicitação,
+documentos, pareceres, formalização, relatórios e encerramento.
 
 As rotas de recursos exigem autenticação e autorização pelo perfil associado à conta no banco:
 
