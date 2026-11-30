@@ -1,6 +1,6 @@
 @baseUrl = http://localhost:3000
 @direcaoEmail = direcao.avaliacao@example.com
-@direcaoPassword = SenhaDirecaoDemo@2026
+@direcaoPassword = EstagioDemo@2026
 @solicitacaoId = {{criarSolicitacao.response.body.$.id}}
 @tceId = {{uploadTCE.response.body.$.id}}
 @paeId = {{uploadPAE.response.body.$.id}}

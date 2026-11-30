@@ -29,6 +29,15 @@ autorizar a conexão Socket.IO.
 
 Para geração da senha de app siga as intruções oficiais do Suporte da Google: https://support.google.com/mail/answer/185833?hl=pt-br
 
+## Tecnologias utilizadas
+
+* **Runtime e linguagem:** Node.js com TypeScript (`tsx` em desenvolvimento e `tsc` para *build*)
+* **API HTTP:** Express 5, `cors` e `dotenv`
+* **Autenticação e segurança:** JSON Web Tokens (`jsonwebtoken`) e hash de senhas com `bcryptjs`
+* **Banco de dados e ORM:** Sequelize 6 com SQLite (`sqlite3` / `better-sqlite3`), *migrations* e *seeders* via `sequelize-cli`
+* **Tempo real, uploads e e-mail:** Socket.IO (`socket.io` e `socket.io-client`), `multer` para *uploads* e `nodemailer` para notificações por e-mail
+* **Testes:** `node --test` executado com `tsx`
+
 ## Contas de teste
 
 Depois de executar `npm run seed`, use uma destas contas demonstrativas. A senha
